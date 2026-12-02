@@ -689,7 +689,7 @@ update `graphify-out/`; this file and a grep are the map.
 - **Network answers**: check `r.error` first, change local state only on success, and guard
   against a newer call (`tok !== feedTok`) or a changed subject (`userView.id !== id`).
 - **Restore and Replace everything delete posts.** `syncPosts` removes the posts of workouts that are gone, and likes and comments cascade with them; both confirmations say so. The fix would be to hide instead of delete, which is not done.
-- **Push endpoints**: `notify` sends only to Apple, Google, Mozilla and Windows push hosts (`pushHost`) and `push_subs_endpoint_host` (a `not valid` CHECK) says the same in the database. Both live in the repo; the migration and the redeploy of `notify` were not applied from here (the MCP connector had no permission), so do them by hand.
+- **Push endpoints**: `notify` sends only to Apple, Google, Mozilla and Windows push hosts (`pushHost`) and `push_subs_endpoint_host` (a `not valid` CHECK) says the same in the database.
 - **Server**: change `supabase/supabase-social.sql` first, apply the same SQL as a migration,
   run `get_advisors` after any RLS change. Every `security definer` function sets
   `search_path` and has `execute` revoked from `public, anon, authenticated` unless a client
