@@ -263,6 +263,12 @@ create table if not exists public.push_subs (
 alter table public.push_subs add column if not exists prefs jsonb not null default '{}'::jsonb;
 create index if not exists push_subs_user_idx on public.push_subs (user_id);
 alter table public.push_subs enable row level security;
+-- the endpoint is typed by the client and the notify function POSTs to it: only the browsers' push services
+-- (not valid: rows already there are not checked, every new or changed one is)
+alter table public.push_subs drop constraint if exists push_subs_endpoint_host;
+alter table public.push_subs add constraint push_subs_endpoint_host check (
+  endpoint ~ '^https://(web\.push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)/'
+) not valid;
 
 drop policy if exists "subs own" on public.push_subs;
 create policy "subs own" on public.push_subs for all to authenticated

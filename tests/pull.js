@@ -1,7 +1,7 @@
 /* Co się dzieje ze zmianą zapisaną tutaj, kiedy odpowiedź na pobranie
    danych jest jeszcze w drodze. node tests/pull.js */
 const { slice, suite, planClean } = require('./lib');
-const block = planClean() + slice('  function mergeStores(local, remote)',
+const block = planClean() + slice('  function mergeStores(local, remote, remoteWins)',
                     '  // The log and the running session move');
 const t = suite('pull');
 
@@ -29,6 +29,8 @@ const drawProfile = () => {};
 const drawDock = () => {};
 const drawSession = () => {};
 const current = () => 's-home';
+const unpause = (x) => x, autoPause = () => {};
+const load = () => null, stopRest = () => {}, goTab = () => {};
 const sb = { from: () => ({ select() { return this; }, eq() { return this; },
   maybeSingle: () => answer() }) };
 
@@ -116,5 +118,37 @@ cloudPull().then(() => {
   t.is('niewysłane zmiany przeżywają restart', store.routines.map((r) => r.name), ['offline edit']);
   t.is('i idą w górę od razu, żeby spotkać się z chmurą na blokadzie', pushes, 1);
   t.is('sesja z chmury nie wraca', session, null);
-  t.done();
+
+  /* 5. trening przejęty z innego urządzenia znika, gdy tam się skończył i nic tu nie tknięto */
+  const live = () => ({ name: 'Push', routineId: 'r1', startedAt: 1000, exercises: [{ sets: [{ done: true }, { done: false }] }] });
+  reset(); session = null;
+  answer = () => Promise.resolve({ data: { data: shape(), session: live(), rev: 4 } });
+  return cloudPull().then(() => {
+    t.is('trening z chmury zostaje przejęty', !!session, true);
+    answer = () => Promise.resolve({ data: { data: shape(), session: null, rev: 5 } });
+    return cloudPull();
+  }).then(() => {
+    t.is('a gdy tam się skończył, tu znika (żadnego zombie)', session, null);
+
+    /* 6. ale nie ten, w którym tu już coś odhaczono */
+    reset(); session = null; cloud.adopt = undefined;
+    answer = () => Promise.resolve({ data: { data: shape(), session: live(), rev: 4 } });
+    return cloudPull();
+  }).then(() => {
+    session.exercises[0].sets[1].done = true;
+    answer = () => Promise.resolve({ data: { data: shape(), session: null, rev: 5 } });
+    return cloudPull();
+  }).then(() => {
+    t.is('trening ruszony tu zostaje', !!session, true);
+
+    /* 7. czyste pobranie: poprawiony trening z innego urządzenia wygrywa ze starą kopią */
+    reset(); session = null;
+    store.workouts = [{ id: 'w', date: '2026-01-01', name: '80 kg' }];
+    const rs = shape(); rs.workouts = [{ id: 'w', date: '2026-01-01', name: '100 kg' }];
+    answer = () => Promise.resolve({ data: { data: rs, session: null, rev: 5 } });
+    return cloudPull();
+  }).then(() => {
+    t.is('poprawka z drugiego urządzenia dochodzi w czystym pobraniu', store.workouts.map((w) => w.name), ['100 kg']);
+    t.done();
+  });
 });

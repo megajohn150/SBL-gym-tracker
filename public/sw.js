@@ -33,12 +33,16 @@ var CORE = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js',
 ];
 
+var MUST = ['./index.html', CORE[CORE.length - 1]];     // the page, and supabase-js (the last entry)
+
 self.addEventListener('install', function (e) {
   e.waitUntil(
     caches.open(V).then(function (c) {
-      // one missing file must not fail the whole install
+      // one missing file must not fail the whole install, except the two without which the app cannot
+      // open: a worker that installed without them would delete the old cache and leave a white screen
       return Promise.all(CORE.map(function (u) {
-        return c.add(new Request(u, { cache: 'reload' })).catch(function () {});
+        var p = c.add(new Request(u, { cache: 'reload' }));
+        return MUST.indexOf(u) < 0 ? p.catch(function () {}) : p;
       }));
     }).then(function () { return self.skipWaiting(); })
   );

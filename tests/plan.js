@@ -5,7 +5,7 @@ const t = suite('plan');
 
 const dates = slice('  function monday(d)', '  function dmy(d)');
 const code = slice('  var PLAN_DAYS', '  /* --- Home draws --- */');
-const merge = new Function(planClean() + slice('  function mergeStores(local, remote)', '  function redrawAll()') +
+const merge = new Function(planClean() + slice('  function mergeStores(local, remote, remoteWins)', '  function redrawAll()') +
   '; return { mergeStores: mergeStores, unionStores: unionStores };')();
 function make(store, runs) {
   return new Function('store', 'routineById', 'runsOf', dates + code +

@@ -27,6 +27,8 @@ const fixed = api.clean([W({ exercises: [{ name: 7, sets: [{ weight: 80, reps: 8
 t.is('numbers become text and a missing label is numbered',
   [fixed.name, fixed.sets[0], fixed.sets[1]],
   ['7', { weight: '80', reps: '8', rir: '', label: '01' }, { label: '3', weight: '', reps: '', rir: '' }]);
+t.is('an id that could break out of an attribute is replaced',
+  api.clean([W({ id: '"><img src=x onerror=alert(1)>' }), W({ id: 'ok-1_a', date: new Date(2026, 0, 6).toISOString() })]).list.map((w) => w.id), ['new3', 'ok-1_a']);
 t.is('what comes out can be drawn', api.clean([W({}), W({ id: 'b' })]).list.every(api.ok), true);
 const src = W({ exercises: [{ name: 'Bench', sets: [{ weight: 80, reps: 8 }] }] });
 api.clean([src]);

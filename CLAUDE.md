@@ -21,7 +21,7 @@ SBL Tracker, a gym tracker PWA, installed to the iOS home screen, hosted on Clou
 **The entire app is `public/index.html`** — ~16280 lines holding the markup, the CSS and one
 IIFE of ES5-style vanilla JavaScript (`var`, `function`, no arrows or `let`/`const`). No build
 step, no bundler, no `package.json`, no framework. The only runtime dependency is supabase-js
-from a CDN, pinned in both the page and `public/sw.js` (bump both together). Fonts are
+from a CDN, pinned in both the page and `public/sw.js` (bump both together) and locked by an `integrity="sha384-…"` hash on the script tag: a new version needs a new hash (`curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`), or the page loads without sync. Fonts are
 self-hosted in `public/fonts/`; the app talks to no other third party. Exercise photos are the one thing that
 lives only on the device (IndexedDB `tracker-photos`, see "Exercise photos").
 
@@ -59,7 +59,7 @@ more than their title says, listed here by what is actually inside.
 |---|---|---|
 | 18 – 2037 | CSS | tokens, shared rules, then one block per `[data-skin]` (doc / editorial / receipt / mellow + cocoa), signal colours last (`--red`, `--green`, `--done`, and `--ul`, the quiet underline of a tappable text); new classes carry a feature prefix |
 | 2039 – 3900 | markup | every screen (`<section class="screen" id="s-…">`), the dock and tabs, then every sheet / pop / gate; the Guide screen (`s-guide`) is user-facing documentation and must be updated with a feature |
-| 3992 | STORE | `APP_VERSION` and `CHANGELOG` (3941, just above the banner), `store`, `save`/`load`, `loadStore`, the `fix*` migrations (`fixCues` also keeps every routine item's `side` in step with its exercise), `fixPerSide` (stamps `ps` on every set of a per side exercise), `cleanSets`/`cleanStep`, `saveStore`, the wake lock, `saveSession`, `unpause` |
+| 3992 | STORE | `APP_VERSION` and `CHANGELOG` (3941, just above the banner), `store`, `save`/`load`, `loadStore`, the `fix*` migrations (`fixShapes` runs first inside `fixCues` and drops what the screens cannot draw (a routine without `items` or `id`, a `null` in a list, a target that is not an object); `fixCues` also keeps every routine item's `side` in step with its exercise), `fixPerSide` (stamps `ps` on every set of a per side exercise), `cleanSets`/`cleanStep`, `saveStore`, the wake lock, `saveSession`, `unpause` |
 | 4142 | CLOUD | keys, `pendingGo`, `syncState`/`syncDot`, `mergeStores`, `unionStores`, `redrawAll`, `cloudPull`, `cloudPush`, `cloudMeet`, `queuePush` |
 | 4384 | PEOPLE | `sigOf` and the sigs, stamps (`stampDates`, `openStamps`), the lifetime pills under the bio (`FUN`, `funTons`, `pillsHtml`, `lifeTotals`, `pillOff`), `myStats`, `myRecords`, `toast`/`toastUndo`, the workout-in-progress publisher (`livePayload`, `publishLive`, `loadLive`, `drawLiveBars`, `drawLiveDot`, `drawLiveView`), live reactions (`likePop`, `watchSync`, `peek`, `peekSync`), `pushProfile`, `pushLibrary`, `syncPosts`, `queueSocial`, `refreshSocial` |
 | 5002 | LIVE | the realtime channel (`liveOn`, `liveHit`, `liveRun`, `liveData`); **below it, still in this banner:** `loadFollows`, `loadFeed` + `feedCacheLoad`, `loadSocial`, the username gate (5275), people lists (5327, with the Invite a friend button) and, under the Friends list, the week board (`openWeekBoard`, screen `s-wkb`), find (5467), `openUser`/`drawUser`/`loadUser` (5513), Compare (5704: `openCompare`, `drawCompare`, `sharedWith`, `openCmpFromDetail`, `openCmpEx`/`drawCmpEx`), leaderboards (`board`, `openLb`), a friend's routine (`openFrRoutine`, `copyRoutine`) |
@@ -163,7 +163,7 @@ calendar marks, the merge), `weights` (one number a day, the join of two devices
 added load in the records), `changelog` (what is unread, when the toast shows), `send` (a file leaves through the share sheet or a
 download; the backup clock moves only once it has gone), `sides` (an exercise that changes kind changes every routine item),
 `sides2` (side balance), `left` (the time left in a workout), `feeddot` (the dot after the Feed tab), `pills` (the lifetime pills
-and the fun comparison), `perside` (per side volume, the history migration), `dock` (`dockProgress`, the exercise and its sets in the dock card), `uisize` (the two interface sizes and what lands on `<html>`), `targets` (`setTarget`: typing into a goal box must not cost the priority star), `setgrid` (`setsTrend`, the Set count grid), `homecfg` (the Home layout: what `cleanHome` lets through, which layout a day uses, moving and hiding cards, the tile numbers). Thirty-eight files, plus `lib.js`, the helper they share (`slice`, `suite`). Not covered, because it needs a DOM: every `draw*`, navigation,
+and the fun comparison), `perside` (per side volume, the history migration), `dock` (`dockProgress`, the exercise and its sets in the dock card), `uisize` (the two interface sizes and what lands on `<html>`), `targets` (`setTarget`: typing into a goal box must not cost the priority star), `setgrid` (`setsTrend`, the Set count grid), `homecfg` (the Home layout: what `cleanHome` lets through, which layout a day uses, moving and hiding cards, the tile numbers), `shapes` (`fixShapes`, a friend's broken live row). Thirty-nine files, plus `lib.js`, the helper they share (`slice`, `suite`). Not covered, because it needs a DOM: every `draw*`, navigation,
 gestures, the auth gate, the service worker.
 
 ## Verifying in a browser
@@ -270,8 +270,8 @@ form values destroys `resetAt`, `shared` or `follow` — this has caused real da
 optimistic lock on `rev`. `cloudPush` is debounced 1.5 s; `cloudPull` merges with
 `mergeStores`, which takes the remote `routines` and `exercises` **wholesale** when they are
 non-empty. That makes any pull landing on top of an unpushed local write a data loss, so
-`cloudPull` skips the merge when the store changed while the answer was travelling. Keep that
-guard in mind before adding new pull triggers. When the lock refuses a write (another device got there first) `cloudMeet` joins the two copies with `unionStores` (workouts by id, exercises/routines/injuries by id with this device winning a clash) and only then force-pushes; `cloudPull` cannot do this, it skips the merge whenever local changes are unsent. An empty `routines`/`exercises` in the cloud normally means a fresh row and local stands in, unless `store.wiped` is set: "Erase everything" and deleting the last routine or exercise set it, so the other devices drop their copies too. A red dot after the Profile tab (`syncDot`)
+`cloudPull` skips the merge when the store changed while the answer was travelling. A push clears `cloud.dirty` only when store and session still have the signature that was sent, otherwise it queues another. A clean pull is `mergeStores(…, true)`: the cloud's copy of a workout with the same id wins (it is the newer one); `unionStores` keeps this device's. A workout taken over from another device (`adoptKey`) is dropped when the cloud's session turns `null` and nothing was ticked here. Keep that
+guard in mind before adding new pull triggers. When the lock refuses a write (another device got there first) `cloudMeet` joins the two copies with `unionStores` (workouts by id, exercises/routines/injuries by id with this device winning a clash) and only then pushes the joined copy again under the same `rev` lock (`cloudPush(false, tries)`, at most four rounds, then the flag stays and the red dot shows), never a blind overwrite; `cloudPull` cannot do this, it skips the merge whenever local changes are unsent. An empty `routines`/`exercises` in the cloud normally means a fresh row and local stands in, unless `store.wiped` is set: "Erase everything" and deleting the last routine or exercise set it, so the other devices drop their copies too. A red dot after the Profile tab (`syncDot`)
 shows when the last sync said "Offline".
 
 **Previous versions and backup.** Once a day, at boot, `snapTake` stores the whole store in
@@ -571,6 +571,9 @@ between a request and its answer. Assume it will happen.
 13. **`var` inside a handler shadows the IIFE's name.** `var me = e.target.closest(…)` in the
     month-report handler hides the signed-in user for that function. Harmless there; fatal
     in a function that also needs `me`, `store`, `session`, `sb`, `cloud`, `social` or `rest`.
+14. **A list that holds junk stops the app at boot.** One routine without `items` in an import, then in the cloud row, made every device white-screen. `fixShapes` is the one gate (every `saveStore`, `loadStore`, `redrawAll`) and the boot draws are wrapped so sign-in and the worker always start; a new list in the store needs a line there.
+15. **Signing out wipes the device.** `signOutSafe` pushes first and, when it cannot, asks (Sign out anyway / Export JSON). Anything new that is kept only on the device has to be reckoned with there.
+16. **An id is markup.** Ids go through `esc()` in every `data-…` attribute, and `cleanWorkouts` replaces an import id outside `[A-Za-z0-9_-]{1,40}`.
 
 ## Known duplication
 
@@ -685,6 +688,8 @@ update `graphify-out/`; this file and a grep are the map.
   attribute. A list that is redrawn must not get listeners on its rows.
 - **Network answers**: check `r.error` first, change local state only on success, and guard
   against a newer call (`tok !== feedTok`) or a changed subject (`userView.id !== id`).
+- **Restore and Replace everything delete posts.** `syncPosts` removes the posts of workouts that are gone, and likes and comments cascade with them; both confirmations say so. The fix would be to hide instead of delete, which is not done.
+- **Push endpoints**: `notify` sends only to Apple, Google, Mozilla and Windows push hosts (`pushHost`) and `push_subs_endpoint_host` (a `not valid` CHECK) says the same in the database. Both live in the repo; the migration and the redeploy of `notify` were not applied from here (the MCP connector had no permission), so do them by hand.
 - **Server**: change `supabase/supabase-social.sql` first, apply the same SQL as a migration,
   run `get_advisors` after any RLS change. Every `security definer` function sets
   `search_path` and has `execute` revoked from `public, anon, authenticated` unless a client

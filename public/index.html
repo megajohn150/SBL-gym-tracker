@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="logo/icon-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <style>
 /* ===========================================================
    TOKENS
@@ -3827,7 +3827,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     <button class="btn btn-primary" id="impc-merge">Merge</button>
     <p class="hint" style="padding:0.375rem 0 0;text-align:center">Adds what is missing. What is here stays as it is.</p>
     <button class="btn btn-danger" id="impc-replace" style="margin-top:0.75rem">Replace everything</button>
-    <p class="hint" style="padding:0.375rem 0 0;text-align:center">The file takes the place of what is on this device.</p>
+    <p class="hint" style="padding:0.375rem 0 0;text-align:center">The file takes the place of what is on this device. Workouts that are not in it are removed from your friends&rsquo; Feed too, with their likes and comments.</p>
     <button class="btn btn-ghost" id="impc-cancel" style="margin-top:0.5rem">Cancel</button>
   </div>
 </div>
@@ -3939,7 +3939,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4599';
+  var APP_VERSION = '3.4600';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -4011,7 +4011,22 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     profile: { handle: 'you', name: 'your name', bio: '', pic: null }
   };
 
-  function save(k, v) { try { localStorage.setItem('tracker-' + k, v); } catch (e) {} }
+  // A full storage must not fail in silence: the feed cache is the one thing that can be fetched again,
+  // so it goes first and the write is tried once more; if it still does not fit the person is told once.
+  var fullSaid = false;
+  function save(k, v) {
+    try { localStorage.setItem('tracker-' + k, v); return true; } catch (e) {}
+    try {
+      Object.keys(localStorage).forEach(function (n) { if (n.indexOf('tracker-feed-') === 0) localStorage.removeItem(n); });
+      localStorage.setItem('tracker-' + k, v);
+      return true;
+    } catch (e2) {}
+    if (!fullSaid && typeof toast === 'function') {
+      fullSaid = true;
+      try { toast('This device is out of space: export a backup', 6000); } catch (e3) {}
+    }
+    return false;
+  }
   function load(k) { try { return localStorage.getItem('tracker-' + k); } catch (e) { return null; } }
 
   function loadStore() {
@@ -4026,6 +4041,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       store.weights = cleanWeights(raw.weights);
       if (Array.isArray(raw.injuries)) store.injuries = raw.injuries;
       if (raw.wiped) store.wiped = raw.wiped;
+      fixShapes();
       // workouts saved before exercises were linked by id
       store.workouts.forEach(function (w) {
         w.exercises.forEach(function (e) {
@@ -4071,10 +4087,38 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   // a count out of somebody's profile row: a whole number, never markup
   function cleanN(v) { return Math.max(0, Math.floor(Number(v)) || 0); }
 
-  function fixCues() {
-    var n = 0;
+  // Whatever came in (a backup, the cloud, an old build) must be the shape the screens read: one
+  // routine without `items` or one `null` in a list throws in a draw and, run at boot, stops the
+  // whole app, on every device that pulls the same row. Run first by fixCues, so by every saveStore,
+  // loadStore and redrawAll.
+  function fixShapes() {
+    var n = 0, isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
+    var keep = function (list, ok) {
+      if (!Array.isArray(list)) { n++; return []; }
+      var out = list.filter(ok);
+      n += list.length - out.length;
+      return out;
+    };
+    store.routines = keep(store.routines, function (r) { return isObj(r) && typeof r.id === 'string' && r.id; });
     store.routines.forEach(function (r) {
-      (r.items || []).forEach(function (it) {
+      r.items = keep(r.items, isObj);
+      if (typeof r.name !== 'string') { r.name = String(r.name == null ? '' : r.name); n++; }
+    });
+    store.exercises = keep(store.exercises, function (x) { return isObj(x) && typeof x.id === 'string' && x.id; });
+    store.workouts = keep(store.workouts, function (w) { return isObj(w) && Array.isArray(w.exercises); });
+    store.injuries = keep(store.injuries, isObj);
+    store.injuries.forEach(function (x) { if (!Array.isArray(x.muscles)) { x.muscles = []; n++; } });
+    if (!isObj(store.targets)) { store.targets = {}; n++; }
+    Object.keys(store.targets).forEach(function (k) {
+      if (!isObj(store.targets[k])) { delete store.targets[k]; n++; }
+    });
+    return n;
+  }
+
+  function fixCues() {
+    var n = fixShapes();
+    store.routines.forEach(function (r) {
+      r.items.forEach(function (it) {
         var s = cleanSets(it.sets);
         if (it.sets !== s) { it.sets = s; n++; }
         var x = byId(it.exId);
@@ -4140,10 +4184,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   document.addEventListener('visibilitychange', wakeSync);
   function saveLocalSession() {
     wakeSync();
-    try {
-      if (session) localStorage.setItem('tracker-session', JSON.stringify(session));
-      else localStorage.removeItem('tracker-session');
-    } catch (e) {}
+    if (session) save('session', JSON.stringify(session));
+    else { try { localStorage.removeItem('tracker-session'); } catch (e) {} }
   }
   function saveSession() { saveLocalSession(); queuePush(); touchStale(); queueLive(); }
   // There is no pause button; pausedAt is set only by autoPause (every planned set ticked). This puts the clock back as if
@@ -4213,12 +4255,16 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
   // Workouts are joined by id, so two devices writing on their own
   // can never delete each other's sessions.
-  function mergeStores(local, remote) {
+  // `remoteWins`: only a clean pull says so (nothing unsent here, so a workout with the same id that
+  // differs is just an older copy: a set corrected on another device must arrive, not be pushed back).
+  // A lock clash keeps this device's copy, which may hold the newer edit.
+  function mergeStores(local, remote, remoteWins) {
     var gone = {};
     (remote.gone || []).concat(local.gone || []).forEach(function (id) { gone[id] = 1; });
     var byId = {};
-    (remote.workouts || []).concat(local.workouts || []).forEach(function (w) {
-      if (!gone[w.id]) byId[w.id] = w;
+    var both = remoteWins ? (local.workouts || []).concat(remote.workouts || []) : (remote.workouts || []).concat(local.workouts || []);
+    both.forEach(function (w) {
+      if (w && !gone[w.id]) byId[w.id] = w;
     });
     var workouts = Object.keys(byId).map(function (k) { return byId[k]; })
       .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
@@ -4243,9 +4289,9 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   function unionStores(local, remote) {
     var m = mergeStores(local, remote);
     function join(a, b) {
-      var out = (a || []).slice(), seen = {};
+      var out = (a || []).filter(Boolean), seen = {};
       out.forEach(function (x) { seen[x.id] = 1; });
-      (b || []).forEach(function (x) { if (!seen[x.id]) out.push(x); });
+      (b || []).forEach(function (x) { if (x && !seen[x.id]) out.push(x); });
       return out;
     }
     m.exercises = join(local.exercises, remote.exercises);
@@ -4275,6 +4321,16 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     drawProfile();
     drawDock();
     if (current() === 's-session') drawSession();
+  }
+
+  // What an adopted workout looked like when it was taken over: when it starts and which sets were
+  // ticked. A pull that finds the cloud without a session drops the local one only while this still
+  // matches, so a workout touched here (or started here) is never taken away.
+  function adoptKey(s) {
+    if (!s) return '';
+    return s.startedAt + '~' + (s.exercises || []).map(function (e) {
+      return (e && e.sets || []).map(function (st) { return st && st.done ? 1 : 0; }).join('');
+    }).join('|');
   }
 
   function cloudPull() {
@@ -4312,7 +4368,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
         if (!cloud.rev && (store.workouts.length || store.exercises.length)) return cloudPush(true);
 
         cloud.pulled = true;
-        store = mergeStores(store, r.data.data || {});
+        store = mergeStores(store, r.data.data || {}, true);
         save('data', JSON.stringify(store));
         cloud.dataSig = sigOf(r.data.data || {});
         cloud.sessSig = sigOf(r.data.session || null);
@@ -4321,7 +4377,17 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
         if (r.data.session && r.data.session.exercises && !session) {
           session = unpause(r.data.session);
           autoPause();
+          cloud.adopt = adoptKey(session);
+          save('adopt', cloud.adopt);
           saveLocalSession();
+        } else if (!r.data.session && session && adoptKey(session) === (cloud.adopt || load('adopt'))) {
+          // the workout this device took over from another one has ended there, and nothing was ticked
+          // here since: leaving it would make "Back to workout" a zombie that, opened, travels back up
+          session = null;
+          cloud.adopt = ''; save('adopt', '');
+          saveLocalSession();
+          stopRest();
+          if (current() === 's-session') goTab('home');
         }
         redrawAll();
         syncState('ok');
@@ -4332,7 +4398,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   // rewrites the session a dozen times while the history sits still. Sending
   // only the half that changed keeps a workout from re-uploading every
   // workout you have ever done.
-  function cloudPush(force) {
+  function cloudPush(force, tries) {
     if (!me) return Promise.resolve();
     clearTimeout(cloud.timer);
 
@@ -4354,14 +4420,21 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
     return q.select('rev').maybeSingle().then(function (r) {
       if (r.error) { cloud.dirty = true; syncState('err'); return; }
-      if (!r.data) return cloudMeet().then(function (ok) {                // someone wrote first
-        if (ok) { redrawAll(); return cloudPush(true); }
-      });
+      if (!r.data) {                                                      // someone wrote first
+        if ((tries || 0) >= 3) { cloud.dirty = true; syncState('err'); return; }
+        return cloudMeet().then(function (ok) {
+          // the joined copy goes up under the lock again (not a blind overwrite, which could cost the
+          // writer who got in between the read and this write), a few tries at most
+          if (ok) { redrawAll(); return cloudPush(false, (tries || 0) + 1); }
+        });
+      }
       cloud.rev = next;
-      cloud.dirty = false;
-      save('dirty', '');
       cloud.dataSig = dataSig;
       cloud.sessSig = sessSig;
+      // something was changed while this was on its way: it is still unsent, and a reload or a
+      // ping from another device must find the flag, or the next pull would take the cloud's copy over it
+      if (sigOf(store) === dataSig && sigOf(session) === sessSig) { cloud.dirty = false; save('dirty', ''); }
+      else queuePush();
       syncState('ok');
     });
   }
@@ -4687,6 +4760,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       var m = {};
       (r.data || []).forEach(function (row) {
         if (row.user_id === me.id || !row.data || !Array.isArray(row.data.exercises)) return;
+        // a friend's JSON: every exercise must be an object with a list of sets, or the viewer throws
+        if (!row.data.exercises.every(function (e) { return e && typeof e === 'object' && Array.isArray(e.sets); })) return;
         if (Date.now() - new Date(row.updated_at).getTime() > LIVE_TTL) return;
         m[row.user_id] = row.data;
       });
@@ -6452,9 +6527,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     setAuMode('in');
     document.getElementById('set-signout').addEventListener('click', function () {
       askConfirm('Sign out?', 'Your training stays in the cloud. Exercise photos stay on this device.',
-        'Sign out', function () {
-          leaveDevice(function () { return sb.auth.signOut(); });
-        });
+        'Sign out', signOutSafe);
     });
 
     // Without a network the token cannot be refreshed, so Supabase hands back
@@ -6865,7 +6938,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
     // under a muscle's own heading the picture is in the heading; in the recent list each row has its own
     var row = function (x, art) {
-      return '<button class="row' + (exDel ? ' exsel' : '') + '" data-ex="' + x.id + '"' +
+      return '<button class="row' + (exDel ? ' exsel' : '') + '" data-ex="' + esc(x.id) + '"' +
         (exDel ? ' aria-pressed="' + !!exDel[x.id] + '"' : '') + '>' + (exDel ? '<span class="exchk"></span>' : '') +
         (art ? muscleArt(x.muscle, 34) : '') +
         '<span class="lab"><span class="nmrow"><span class="nm">' + esc(x.name) + '</span>' +
@@ -8417,7 +8490,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       var n = r.items.length, t = totalSets(r.items), f = r.follow;
       var shown = r.items.slice(0, 4), rest = r.items.length - shown.length;
       return '<div class="rtcard">' +
-        '<button class="rtopen" data-routine="' + r.id + '">' +
+        '<button class="rtopen" data-routine="' + esc(r.id) + '">' +
           '<span class="rtmeta">' +
             '<span>' + n + ' exercise' + (n === 1 ? '' : 's') + '</span>' +
             '<i>&middot;</i>' +
@@ -8443,7 +8516,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
           '</span>' +
         '</button>' +
         '<div class="rtstart">' +
-          '<button class="btn btn-primary" data-start="' + r.id + '">Start routine</button>' +
+          '<button class="btn btn-primary" data-start="' + esc(r.id) + '">Start routine</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -10312,7 +10385,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       if (!w || typeof w !== 'object' || !Array.isArray(w.exercises) || !isFinite(new Date(w.date).getTime())) {
         skipped++; return;
       }
-      var id = typeof w.id === 'string' && w.id ? w.id : uid();
+      // an id lands in attributes and in posts.id: only what uid() could have written stays
+      var id = typeof w.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(w.id) ? w.id : uid();
       if (seen[id]) { skipped++; return; }
       var ex = [];
       w.exercises.forEach(function (e) {
@@ -10394,8 +10468,9 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     var rts = {}, addedRt = 0;
     st.routines.forEach(function (r) { rts[r.id] = 1; });
     (Array.isArray(raw.routines) ? raw.routines : []).map(migrate).forEach(function (r) {
-      if (!r || typeof r !== 'object' || !r.id || rts[r.id]) return;
-      (Array.isArray(r.items) ? r.items : []).forEach(function (it) { if (it && it.exId) it.exId = fix(it.exId); });
+      if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id || rts[r.id]) return;
+      if (!Array.isArray(r.items)) r.items = [];
+      r.items.forEach(function (it) { if (it && it.exId) it.exId = fix(it.exId); });
       st.routines.push(r); rts[r.id] = 1; addedRt++;
     });
     if (raw.targets && typeof raw.targets === 'object' && !Array.isArray(raw.targets)) {
@@ -10461,7 +10536,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     store.exercises = p.exs.list;
     photoImport(cleanPhotos(raw.photos, p.exs.list), false);
     // a routines field that is not a list would throw here, halfway through the import
-    store.routines = (Array.isArray(raw.routines) ? raw.routines : []).map(migrate);
+    store.routines = (Array.isArray(raw.routines) ? raw.routines : []).map(migrate);   // fixShapes (saveStore) drops what cannot be drawn
     swapWorkouts(p.clean.list);
     if (raw.targets && typeof raw.targets === 'object') store.targets = raw.targets;
     store.plan = cleanPlan(raw.plan);
@@ -10598,6 +10673,20 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       // leaveDevice is also the sign-out, which keeps the photos: only deleting the account takes them
       photoWipe(function () { leaveDevice(function () { return sb.auth.signOut(); }); });
     });
+  }
+  // Signing out wipes this device's copy, so anything unsent goes up first. If it cannot (no signal),
+  // the person is told and can export a file instead of losing the training silently.
+  function signOutSafe() {
+    var go = function () { leaveDevice(function () { return sb.auth.signOut(); }); };
+    if (!cloud.dirty || !me) { go(); return; }
+    toast('Sending your latest changes\u2026');
+    var after = function () {
+      if (!cloud.dirty) { go(); return; }
+      askConfirm('Not sent yet',
+        'Your latest changes have not reached the cloud. Signing out now deletes them from this device for good.',
+        'Sign out anyway', go, { label: 'Export JSON', fn: function () { exportData(); } });
+    };
+    cloudPush().then(after, after);
   }
   function leaveDevice(out) {
     var id = me && me.id;
@@ -10925,6 +11014,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     head.forEach(function (h, i) { at[h] = i; });
     if (at.exercise_title == null || at.start_time == null) return null;
 
+    // a Hevy set to pounds writes weight_lbs instead; with neither column every set would come in with no weight
+    var lbs = at.weight_kg == null && at.weight_lbs != null, noWeight = at.weight_kg == null && at.weight_lbs == null;
     var out = [], byKey = {}, skippedWarm = 0;
     rows.slice(1).forEach(function (r) {
       if (!r || r.length < 3) return;
@@ -10961,9 +11052,10 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       }
       var rpe = at.rpe != null ? num(r[at.rpe]) : 0;
       var rir = rpe > 0 ? String(Math.max(0, Math.min(4, 10 - rpe))) : (type === 'failure' ? 'F' : '');
-      e.sets.push({ weight: String(num(r[at.weight_kg]) || ''), reps: String(reps), rir: rir });
+      var kg = lbs ? Math.round(num(r[at.weight_lbs]) * 0.45359237 * 100) / 100 : num(r[at.weight_kg]);
+      e.sets.push({ weight: String(kg || ''), reps: String(reps), rir: rir });
     });
-    return { workouts: out, warmups: skippedWarm };
+    return { workouts: out, warmups: skippedWarm, noWeight: noWeight };
   }
 
   // The reverse of hevyParse: one row per logged set, oldest workout first. Fields with a comma,
@@ -10999,9 +11091,10 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       toast('That file is not a Hevy export');
       return;
     }
+    // to the minute: our own CSV writes no seconds, and a workout kept here has them
     var have = {};
-    store.workouts.forEach(function (w) { have[new Date(w.date).getTime()] = 1; });
-    var fresh = parsed.workouts.filter(function (w) { return !have[w.date.getTime()]; });
+    store.workouts.forEach(function (w) { have[Math.floor(new Date(w.date).getTime() / 60000)] = 1; });
+    var fresh = parsed.workouts.filter(function (w) { return !have[Math.floor(w.date.getTime() / 60000)]; });
     var dupes = parsed.workouts.length - fresh.length;
     if (!fresh.length) {
       toast('Already imported');
@@ -11012,7 +11105,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     askConfirm('Import ' + fresh.length + ' workout' + (fresh.length === 1 ? '' : 's') + '?',
       'They join your history. ' +
       (dupes ? dupes + ' already here ' + (dupes === 1 ? 'is' : 'are') + ' skipped. ' : '') +
-      (parsed.warmups ? parsed.warmups + ' warm-up sets are left out.' : ''),
+      (parsed.warmups ? parsed.warmups + ' warm-up sets are left out.' : '') +
+      (parsed.noWeight ? ' The file has no weight column, so every set comes in without a weight.' : ''),
       'Import', function () {
         fresh.forEach(function (w) {
           var wo = {
@@ -12084,7 +12178,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       try { raw = JSON.parse(o.data); } catch (err) { toast('That copy is unreadable'); return; }
       askConfirm('Restore this version?',
         o.w + ' workouts, ' + o.x + ' exercises, ' + o.r + ' routines. What is here now is saved as a version first, ' +
-        'so you can come back to it.', 'Restore', function () {
+        'so you can come back to it. Workouts that are not in this version are removed from your friends\u2019 Feed too, ' +
+        'with the likes and comments on them, and those do not come back.', 'Restore', function () {
           snapTake(true, function () {
             store = {
               exercises: raw.exercises || [], routines: (raw.routines || []).map(migrate),
@@ -13411,7 +13506,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     for (var i = 0; i < lead; i++) out += '<i class="pad"></i>';
     for (var d = 1; d <= days; d++) {
       var w = byDay[y + '-' + m + '-' + d];
-      out += w ? '<button class="on" data-w="' + w.id + '"></button>' : '<i></i>';
+      out += w ? '<button class="on" data-w="' + esc(w.id) + '"></button>' : '<i></i>';
     }
     return '<div class="calmini">' + out + '</div>';
   }
@@ -14773,7 +14868,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       for (var d = 1; d <= days; d++) {
         var w = byDay[y + '-' + m + '-' + d];
         var today = (d === now.getDate() && m === now.getMonth() && y === now.getFullYear());
-        cells += (w ? '<button class="calcell" data-w="' + w.id + '">' : '<span class="calcell">') +
+        cells += (w ? '<button class="calcell" data-w="' + esc(w.id) + '">' : '<span class="calcell">') +
           '<span class="calday' + (w ? ' on' : '') + (today ? ' today' : '') + '">' + d + '</span>' +
           (w ? '<span class="calname">' + esc(w.name) + '</span>' : '') +
           (w ? '</button>' : '</span>');
@@ -16350,19 +16445,14 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   loadStore();
   applyMode(load('mode') || 'system');
   applySkin(load('skin') || DEFAULT_SKIN);
-  drawExercises();
-  drawRoutines();
+  // a screen that cannot draw must not stop the sign-in and the service worker below it
+  [drawExercises, drawRoutines].forEach(function (f) { try { f(); } catch (e) {} });
   try {
     var live = JSON.parse(load('session') || 'null');
     if (live && live.exercises) { session = unpause(live); autoPause(); }   // a reload must not restart a finished clock
   } catch (e) {}
 
-  recomputeRecords();
-  drawHome();
-  drawProfile();
-  resetExForm();
-  newRoutine();
-  syncExForm();
+  [recomputeRecords, drawHome, drawProfile, resetExForm, newRoutine, syncExForm].forEach(function (f) { try { f(); } catch (e) {} });
   // a pull-to-refresh asked for this tab on the way out
   var reopen = load('reopen');
   if (reopen) {
@@ -16371,7 +16461,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     if (reopen === 'settings') stack = ['s-profile', 's-settings'];   // back still leads to Profile
     else if (document.getElementById('s-' + reopen)) stack = ['s-' + reopen];
   }
-  render(current());
+  try { render(current()); } catch (e) {}
   // a new version took over on this reload: say so, so Settings need not be opened to find out
   var seenVer = load('ver'), cs = chgStart(seenVer, load('chg'));
   if (!load('chg')) save('chg', cs.base);

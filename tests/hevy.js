@@ -68,4 +68,11 @@ t.is('weights, reps and reps in reserve survive, failure stays F',
   back[1].ex[0].sets, [{ weight: '80', reps: '8', rir: '2' }, { weight: '82.5', reps: '6', rir: 'F' }]);
 t.is('a set with no weight is a set with no weight, RIR 0 is kept',
   [back[0].ex[0].sets[0].weight, back[0].ex[0].sets[0].rir], ['', '0']);
+// Hevy set to pounds writes weight_lbs; with neither column the person is warned instead of getting empty sets
+const lbsCsv = ['title,start_time,exercise_title,set_type,weight_lbs,reps', 'A,"3 Feb 2026, 18:05",Bench,normal,220,5'].join('\n');
+const pl = api.parse(lbsCsv);
+t.is('pounds become kilos, to two decimals', [pl.workouts[0].ex[0].sets[0].weight, pl.noWeight], ['99.79', false]);
+const nw = api.parse(['title,start_time,exercise_title,set_type,reps', 'A,"3 Feb 2026, 18:05",Bench,normal,5'].join('\n'));
+t.is('no weight column at all is said out loud', [nw.workouts[0].ex[0].sets[0].weight, nw.noWeight], ['', true]);
+t.is('a kilo file is not flagged', api.parse(csv).noWeight, false);
 t.done();

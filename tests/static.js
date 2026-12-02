@@ -48,6 +48,11 @@ t.is('every asset the page names is in CORE', used.filter((f) => !sw.includes(f)
 const fonts = all(/([A-Za-z0-9-]+\.woff2)/g, read('public/fonts/fonts.css'));
 t.is('every font file is in CORE', dups(fonts.concat(fonts)).filter((f) => !sw.includes(f)), []);
 const cdn = /supabase-js@[0-9.]+/;
+t.is('the supabase-js script tag carries an integrity hash and is fetched anonymously',
+  /<script src="https:\/\/cdn\.jsdelivr\.net[^>]*supabase\.js"[^>]*integrity="sha384-[A-Za-z0-9+\/=]+"[^>]*crossorigin="anonymous"/.test(page), true);
+t.is('the worker refuses to install without the page and supabase-js',
+  /var MUST = \['\.\/index\.html', CORE\[CORE\.length - 1\]\]/.test(sw) && /supabase-js@/.test(sw.slice(sw.indexOf('var CORE'), sw.indexOf('];', sw.indexOf('var CORE')))
+    .split('\n').filter((l) => l.trim()).pop()), true);
 t.is('the page and the worker pin the same supabase-js', cdn.exec(page)[0] === cdn.exec(sw)[0], true);
 
 t.is('APP_VERSION has the shape the commit hook bumps', /var APP_VERSION = '\d+\.\d{4}';/.test(js), true);
@@ -68,6 +73,8 @@ t.is('the push secret in the repo is still the placeholder', /'x-push-secret', '
 
 // one list of push kinds in three places: the settings switches, the function, the jobs table
 const fn = read('supabase/functions/notify/index.ts');
+t.is('the notify function only sends to the browsers\' push hosts', /function pushHost/.test(fn) && /s\.endpoint\)/.test(fn), true);
+t.is('and the table checks the endpoint too', /push_subs_endpoint_host/.test(sql), true);
 const keys = (name) => all(/^\s{2}(\w+):/gm, fn.slice(fn.indexOf('const ' + name), fn.indexOf('};', fn.indexOf('const ' + name))));
 const switches = all(/^\s{4}\['(\w+)', '/gm, js.slice(js.indexOf('var PUSH_KINDS'), js.indexOf('function drawPushKinds')));
 t.is('the settings switches are the kinds the function can send', switches.slice().sort(), keys('LINE').concat(keys('SELF')).sort());

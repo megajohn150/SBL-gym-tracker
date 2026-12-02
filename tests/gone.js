@@ -4,7 +4,7 @@
 const { slice, suite, planClean } = require('./lib');
 const t = suite('gone');
 const swap = slice('  function swapWorkouts(list)', '  function importData(text)');
-const merge = new Function(planClean() + slice('  function mergeStores(local, remote)', '  function redrawAll()') +
+const merge = new Function(planClean() + slice('  function mergeStores(local, remote, remoteWins)', '  function redrawAll()') +
   '; return { mergeStores: mergeStores, unionStores: unionStores };')();
 
 let n = 0;

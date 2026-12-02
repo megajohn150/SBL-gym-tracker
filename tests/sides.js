@@ -4,15 +4,15 @@ const { slice, suite } = require('./lib');
 const t = suite('sides');
 
 const run = (store) => new Function('store', 'byId',
-  slice('  function cleanSets(v)', '  function cleanStep') + slice('  function fixCues()', '  function saveStore()') + '; return fixCues;')(
+  slice('  function cleanSets(v)', '  function cleanStep') + slice('  function fixShapes()', '  function saveStore()') + '; return fixCues;')(
   store, (id) => store.exercises.filter((x) => x.id === id)[0])();
 
 const mk = () => ({
   exercises: [{ id: 'a', cue: '', name: 'A', unilateral: true }, { id: 'b', cue: '', name: 'B' }],
   routines: [
-    { items: [{ exId: 'a', sets: 3, side: null }, { exId: 'b', sets: 3, side: 'L' }, { exId: 'gone', sets: 3, side: 'L' }] },
-    { items: [{ exId: 'a', sets: 3, side: null }], follow: { side: { a: 'L' } } },
-    { items: [{ exId: 'a', sets: 3, side: 'L' }] }
+    { id: 'r1', items: [{ exId: 'a', sets: 3, side: null }, { exId: 'b', sets: 3, side: 'L' }, { exId: 'gone', sets: 3, side: 'L' }] },
+    { id: 'r2', items: [{ exId: 'a', sets: 3, side: null }], follow: { side: { a: 'L' } } },
+    { id: 'r3', items: [{ exId: 'a', sets: 3, side: 'L' }] }
   ]
 });
 

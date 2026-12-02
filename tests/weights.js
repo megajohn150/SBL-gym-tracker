@@ -5,7 +5,7 @@ const t = suite('weights');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad2 = (n) => (n < 10 ? '0' + n : String(n));
-const merge = new Function(planClean() + slice('  function mergeStores(local, remote)', '  function redrawAll()') +
+const merge = new Function(planClean() + slice('  function mergeStores(local, remote, remoteWins)', '  function redrawAll()') +
   '; return { mergeStores: mergeStores, unionStores: unionStores, cleanWeights: cleanWeights };')();
 const line = (store) => new Function('store', 'MONTHS', 'pad2',
   slice('  var WT_MIN', '  function wtSet(') + '; return { wtLine: wtLine, wtParse: wtParse };')(store, MONTHS, pad2);

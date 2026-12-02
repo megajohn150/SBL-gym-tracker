@@ -21,6 +21,16 @@ webpush.setVapidDetails(
   Deno.env.get('VAPID_PRIVATE') ?? ''
 );
 
+// A subscription endpoint is typed by the client, and this function POSTs to it from Supabase's servers:
+// only the push services of the browsers are allowed, so it cannot be pointed at anything else.
+const PUSH_HOST = /^(web\.push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+function pushHost(endpoint: string): boolean {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === 'https:' && PUSH_HOST.test(u.hostname);
+  } catch { return false; }
+}
+
 const LINE: Record<string, string> = {
   like: ' liked your workout',
   comment: ' commented on your workout',
@@ -62,7 +72,7 @@ Deno.serve(async (req) => {
     db.from('push_subs').select('endpoint,p256dh,auth,prefs').eq('user_id', target)
   ]);
   // each device picks the kinds it wants; a missing key means on
-  const live = (subs ?? []).filter((s) => s.prefs?.[kind as string] !== false);
+  const live = (subs ?? []).filter((s) => s.prefs?.[kind as string] !== false && pushHost(s.endpoint));
   if (!live.length) return new Response('nobody listening', { status: 200 });
 
   const body = self ? self.body : (who?.username ?? 'Someone') + (LINE[kind] ?? '');
