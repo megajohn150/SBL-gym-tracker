@@ -23,7 +23,7 @@ IIFE of ES5-style vanilla JavaScript (`var`, `function`, no arrows or `let`/`con
 step, no bundler, no `package.json`, no framework. The only runtime dependency is supabase-js
 from a CDN, pinned in both the page and `public/sw.js` (bump both together) and locked by an `integrity="sha384-…"` hash on the script tag: a new version needs a new hash (`curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`), or the page loads without sync. Fonts are
 self-hosted in `public/fonts/`; the app talks to no other third party. Exercise photos are the one thing that
-lives only on the device (IndexedDB `tracker-photos`, see "Exercise photos").
+lives only on the device (IndexedDB `tracker-photos`, see "Exercise photos"). Once a week `autoBackup` sends the backup file, photos included, to the owner's laptop over Tailscale (`https://laptop.tailf3621f.ts.net/app-backup/sbl-phone`, laptop-home's `app-backup.php`, keeps 8); a probe POST of `{}` must answer 400 first, so phones that cannot reach it (friends', Tailscale off) never read their photos. Success writes `bk-auto` and `bk-last`, so the backup note stays away while it works.
 
 The app's name is shown as "SBL Tracker" (page title, manifest, home-screen title, sign-in gate, share images, push titles). Only the display name changed: the `tracker-` storage keys, the `tracker-v…` cache name, the `tracker` table, the `tracker-go` message and the `tracker-snaps` database keep the old word on purpose, renaming them would orphan every device's data.
 

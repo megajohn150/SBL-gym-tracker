@@ -3939,7 +3939,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4602';
+  var APP_VERSION = '3.4603';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -10301,13 +10301,16 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
      One JSON file holds the whole store, so the history can
      move to another device — or to a server later on.
      ========================================================= */
-  function exportData() {
-    var payload = {
+  function backupPayload() {
+    return {
       app: 'gym-tracker', version: 1, exportedAt: new Date().toISOString(),
       profile: store.profile, exercises: store.exercises,
       routines: store.routines, workouts: store.workouts, targets: store.targets,
       plan: store.plan, injuries: store.injuries, weights: store.weights
     };
+  }
+  function exportData() {
+    var payload = backupPayload();
     // The photos were read when the export sheet opened, so the share sheet is still opened inside the
     // tap that chose JSON; a slow phone falls back to reading them now (sendFile then downloads if the
     // browser refuses a share that late).
@@ -10323,6 +10326,37 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     if (expPhotos) go(expPhotos); else photoAll(go);
   }
   var expPhotos = null;
+
+  // Once a week the same file, photos included, also goes to Adam's laptop over Tailscale (laptop-home's
+  // app-backup.php). A tiny probe goes first, so a phone that cannot reach the laptop (every friend's, or
+  // Tailscale off) never reads its photos; it just tries again on the next open. A copy that went out counts
+  // as an export, so the backup note on Home stays away while this works.
+  var AUTO_BK = 'https://laptop.tailf3621f.ts.net/app-backup/sbl-phone', autoBusy = false;
+  function autoBackup() {
+    if (autoBusy || !store.workouts.length || Date.now() - (Date.parse(load('bk-auto')) || 0) < 7 * 864e5) return;
+    autoBusy = true;
+    var post = function (body) {
+      return fetch(AUTO_BK, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: body });
+    };
+    var done = function () { autoBusy = false; };
+    post('{}').then(function (r) {
+      if (r.status !== 400) return done();         // 400 = the laptop answered and refused the empty probe
+      photoAll(function (ph) {
+        var payload = backupPayload();
+        if (ph && Object.keys(ph).length) payload.photos = ph;
+        post(JSON.stringify(payload)).then(function (r2) {
+          if (r2.ok) {
+            var now = new Date().toISOString();
+            save('bk-auto', now);
+            save('bk-last', now);
+            drawBackupRows();
+            drawBackupBar();
+          }
+          done();
+        }, done);
+      });
+    }, done);
+  }
 
   // Every file leaves through here: the share sheet where there is one (on an iPhone it offers
   // Save to Files, easier than a download), a download where there is not. `done` runs only once
@@ -16291,6 +16325,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !rest.endsAt) closeRestPushes();
   });
+  autoBackup();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) autoBackup(); });
 
   setInterval(function () {
     if (session) paintClocks();
