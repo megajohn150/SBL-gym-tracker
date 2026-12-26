@@ -1060,7 +1060,7 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
   font-size:var(--lab);letter-spacing:var(--labtrack);text-transform:uppercase;
   color:var(--fg-3);font-weight:600;margin-bottom:0.6875rem;text-align:center;
 }
-.rir-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.3125rem}
+.rir-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.3125rem}
 .rir-grid button{
   padding:0.9375rem 0;text-align:center;font-weight:700;background:var(--surface);font-size:.95rem;
   border:var(--border);border-radius:calc(var(--radius) - 2px);
@@ -3899,6 +3899,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       <button data-rir="0">0</button>
       <button data-rir="0.5">0.5</button>
       <button data-rir="1">1</button>
+      <button data-rir="1.5">1.5</button>
       <button data-rir="2">2</button>
       <button data-rir="3">3</button>
       <button data-rir="4">4</button>
@@ -3939,7 +3940,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4603';
+  var APP_VERSION = '3.4604';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
