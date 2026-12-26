@@ -1068,23 +1068,27 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 .rir-grid button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* holding a set's RIR box slides out a picker that grows leftwards from the box */
 [data-rir-open]{touch-action:none}
+#s-sess{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#s-sess #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rir-drag{
-  position:fixed;z-index:70;display:flex;gap:0.125rem;padding:0.1875rem;
+  position:fixed;z-index:70;display:flex;gap:0.1875rem;padding:0.25rem;
   background:var(--surface);border:var(--border);border-radius:calc(var(--radius) - 2px);
   box-shadow:0 0.5rem 1.5rem rgba(0,0,0,.18);pointer-events:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   opacity:0;transform:translateX(0.5rem) scaleX(0.6);transform-origin:100% 50%;
   transition:opacity .16s ease,transform .16s ease;
 }
 .rir-drag.on{opacity:1;transform:none}
 .rir-drag[hidden]{display:none}
 .rdg-o{
-  position:relative;z-index:1;min-width:2.25rem;height:2.5rem;padding:0 0.375rem;
-  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:.95rem;
+  position:relative;z-index:1;width:2.5rem;height:3rem;padding:0;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:1.05rem;
   transition:color .12s ease,transform .12s ease;
 }
 .rdg-o.sel{color:var(--accent-ink);transform:scale(1.1)}
 .rdg-hi{
-  position:absolute;top:0.1875rem;bottom:0.1875rem;left:0;width:0;
+  position:absolute;top:0.25rem;bottom:0.25rem;left:0;width:0;
   border-radius:calc(var(--radius) - 4px);background:var(--accent);
   transition:transform .12s ease,width .12s ease;
 }
@@ -3973,7 +3977,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4606';
+  var APP_VERSION = '3.4607';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9790,6 +9794,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgT = setTimeout(function () {
       if (!session || !rdgBtn) return;
       rdgOn = true;
+      swipe.row = null;                       // the drag picker owns the gesture, not swipe-to-delete
       if (navigator.vibrate) navigator.vibrate(8);
       openRirDrag(rdgBtn, Number(rdgBtn.dataset.rirOpen));
       try { rdgBtn.setPointerCapture(e.pointerId); } catch (err) {}
@@ -16214,7 +16219,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
   $('sess-sets').addEventListener('pointerdown', function (e) {
     var row = e.target.closest('.setrow');
-    if (!row) return;
+    if (!row || e.target.closest('[data-rir-open]')) return;
     if (swipe.open && swipe.open !== row.parentNode) closeSwipe();
     swipe.row = row;
     swipe.wrap = row.parentNode;
@@ -16225,7 +16230,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   });
 
   document.addEventListener('pointermove', function (e) {
-    if (!swipe.row) return;
+    if (!swipe.row || rdgOn) return;
     var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
     if (!swipe.live) {
       if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
