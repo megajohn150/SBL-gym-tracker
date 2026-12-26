@@ -3054,7 +3054,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     <div class="dsec">Training</div>
     <ul class="gdl">
       <li><b>Moving around.</b> The strip on top jumps to any exercise (a tick = all sets done); Prev / Next walk through them; the end card is after the last one. Tap the exercise name to open its history and records.</li>
-      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight, reps, RIR. RIR (reps in reserve) is how many reps you had left; F is failure.</li>
+      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight, reps, RIR. RIR (reps in reserve) is how many reps you had left; F is failure, 4+ means four or more.</li>
       <li><b>Last time.</b> Grey numbers in the boxes are what you did last time; the small +/&minus; in a box is the change since then. Tap the set number to fill in last time's numbers (or the set above, if the exercise is new). When the set is full, tap it again to tick it done. Rubbing a number out un-ticks it. <b>Hold</b> the number instead and the set takes the weight, reps and RIR of the set above it, so on a one-sided exercise the right side follows the left you just did.</li>
       <li><b>Sets.</b> Add Set under the list. Swipe a set left, then Delete (unilateral: both sides go).</li>
       <li><b>Medals.</b> A ticked set that beats your heaviest weight, estimated 1RM or best set (weight x reps) gets a medal and a short banner. Tap the medal to see the old record. The first time you do an exercise only sets the bar; nothing to beat yet.</li>
@@ -3902,7 +3902,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       <button data-rir="1.5">1.5</button>
       <button data-rir="2">2</button>
       <button data-rir="3">3</button>
-      <button data-rir="4">4</button>
+      <button data-rir="4">4+</button>
     </div>
   </div>
 </div>
@@ -3940,7 +3940,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4604';
+  var APP_VERSION = '3.4605';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -4858,7 +4858,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
           '<span class="cellwrap"><input class="cell" type="text" readonly tabindex="-1" value="' + esc(st.reps) +
             '" placeholder="' + (pv.reps ? esc(pv.reps) : '&ndash;') + '">' + delta(st.reps, pv.reps) + '</span>' +
           '<span class="cellwrap"><button class="cell' + (st.rir === '' ? ' blank' : '') + '" tabindex="-1">' +
-            (st.rir !== '' ? esc(st.rir) : (pv.rir !== '' && pv.rir != null ? esc(pv.rir) : '&ndash;')) +
+            (st.rir !== '' ? esc(rirTxt(st.rir)) : (pv.rir !== '' && pv.rir != null ? esc(rirTxt(pv.rir)) : '&ndash;')) +
             '</button>' + delta(st.rir, pv.rir, true) + '</span>' +
           '</div></div>';
       }).join('') + '</div><div style="height:1.5rem"></div>');
@@ -7246,7 +7246,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
                 '<span class="c">' + (r.e.bodyweight ? '+' + (st.weight === '' ? '0' : esc(st.weight)) : esc(st.weight)) + (st.ps ? '<i class="pside">/side</i>' : '') + '</span>' +
                 '<span class="c">' + esc(st.reps) + '</span>' +
                 '<span class="c' + (st.rir === '' ? ' dim' : '') + '">' +
-                (st.rir === '' ? '&ndash;' : esc(st.rir)) + '</span></div>';
+                (st.rir === '' ? '&ndash;' : esc(rirTxt(st.rir))) + '</span></div>';
             }).join('') + '</div>';
         }).join('')
       : '<div class="note">Not done yet.</div>';
@@ -8880,6 +8880,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
   // F means no reps left in the tank, so it counts as zero
   function rirNum(v) { return String(v).toUpperCase() === 'F' ? 0 : num(v); }
+  // 4 stands for four or more: the estimate still counts it as 4, only the label says so
+  function rirTxt(v) { return num(v) === 4 ? '4+' : String(v); }
 
   // the step from last time, shown in the corner of a set's box
   function delta(cur, prev, isRir) {
@@ -9247,7 +9249,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
           delta(st.reps, pv.reps) + '</span>' +
         '<span class="cellwrap">' +
           '<button class="cell' + (st.rir === '' ? ' blank' : '') + '" data-rir-open="' + i + '">' +
-            (st.rir !== '' ? esc(st.rir) : (pv.rir !== '' && pv.rir != null ? esc(pv.rir) : '&ndash;')) + '</button>' +
+            (st.rir !== '' ? esc(rirTxt(st.rir)) : (pv.rir !== '' && pv.rir != null ? esc(rirTxt(pv.rir)) : '&ndash;')) + '</button>' +
           delta(st.rir, pv.rir, true) + '</span>' +
         '</div></div>';
     }).join('');
@@ -15351,7 +15353,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
                   return '<div class="drow pv">' + no + '<i class="dprevp">P</i><span class="nol">' + esc(st.label) + '</span></span>' +
                     '<span class="c">' + (pr.weight ? esc(pr.weight) : '&ndash;') + plateMark({ plate: pr.plate }, 'platec') + '</span>' +
                     '<span class="c">' + (pr.reps ? esc(pr.reps) : '&ndash;') + '</span>' +
-                    '<span class="c">' + (pr.rir !== '' && pr.rir != null ? esc(pr.rir) : '&ndash;') + '</span></div>';
+                    '<span class="c">' + (pr.rir !== '' && pr.rir != null ? esc(rirTxt(pr.rir)) : '&ndash;') + '</span></div>';
                 }
                 return '<div class="drow">' + no + '<span class="nol">' + esc(st.label) + '</span>' + medal(st, e.name) + '</span>' +
                   '<span class="c">' + (e.bodyweight ? '<i class="dbw">' + (bwOf(st) ? esc(String(bwOf(st))) : '&ndash;') + ' +</i> ' + (st.weight === '' ? '0' : esc(st.weight)) :
@@ -15359,7 +15361,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
                   plateMark(st, 'platec') + '</span>' +
                   '<span class="c">' + esc(st.reps) + '</span>' +
                   '<span class="c' + (st.rir === '' ? ' dim' : '') + '">' +
-                  (st.rir === '' ? '&ndash;' : esc(st.rir)) + '</span></div>';
+                  (st.rir === '' ? '&ndash;' : esc(rirTxt(st.rir))) + '</span></div>';
               }
               var at = ' data-e="' + ei + '" data-s="' + si + '"';
               return '<div class="drow"><span class="no">' + esc(st.label) + '</span>' +
@@ -15372,7 +15374,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
                 '</span>' + (e.bodyweight ? '</span>' : '') +
                 '<input class="cell" inputmode="numeric" data-f="reps"' + at + ' value="' + esc(st.reps) + '">' +
                 '<button class="cell rircell" data-drir="' + ei + '-' + si + '">' +
-                  (st.rir === '' ? '&ndash;' : esc(st.rir)) + '</button>' +
+                  (st.rir === '' ? '&ndash;' : esc(rirTxt(st.rir))) + '</button>' +
                 '<button class="kill" data-xset="' + ei + '-' + si + '" aria-label="Remove set">&times;</button>' +
                 '</div>';
             }).join('')
