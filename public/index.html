@@ -1068,8 +1068,8 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 .rir-grid button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* holding a set's RIR box slides out a picker that grows leftwards from the box */
 [data-rir-open]{touch-action:none}
-#s-sess{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#s-sess #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#s-session,#s-session *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#s-session #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rir-drag{
   position:fixed;z-index:70;display:flex;gap:0.1875rem;padding:0.25rem;
   background:var(--surface);border:var(--border);border-radius:calc(var(--radius) - 2px);
@@ -1080,6 +1080,7 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 }
 .rir-drag.on{opacity:1;transform:none}
 .rir-drag[hidden]{display:none}
+.rir-drag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rdg-o{
   position:relative;z-index:1;width:2.5rem;height:3rem;padding:0;
   display:flex;align-items:center;justify-content:center;text-align:center;
@@ -3977,7 +3978,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4607';
+  var APP_VERSION = '3.4608';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
