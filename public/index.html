@@ -1074,7 +1074,7 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 #s-session #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rir-drag{
   position:fixed;z-index:70;display:flex;padding:0.25rem;overflow:hidden;
-  width:21.8125rem;
+  width:22.5625rem;
   background:var(--surface);border:var(--border);border-radius:calc(var(--radius) - 2px);
   box-shadow:0 0.5rem 1.5rem rgba(0,0,0,.18);pointer-events:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
@@ -1101,13 +1101,11 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
   transition:transform .12s ease,width .12s ease;
 }
 .rdg-more{
-  position:fixed;z-index:71;display:flex;align-items:center;justify-content:center;
-  width:0.85rem;background:var(--surface);border:var(--border);border-right:0;
-  border-radius:calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px);
-  color:var(--fg-3);opacity:.7;pointer-events:none;
-  transition:opacity .12s ease;
+  flex:0 0 auto;width:0.75rem;display:flex;align-items:center;justify-content:center;
+  color:var(--fg-3);opacity:.7;transition:opacity .12s ease;
 }
 .rdg-more.off{opacity:0}
+.rdg-clip{position:relative;flex:1 1 auto;min-width:0;overflow:hidden}
 
 /* --- our own number pad, sliding up from under the page --- */
 .pad{
@@ -3949,18 +3947,20 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     </div>
   </div>
 </div>
-<span class="rdg-more off" id="rdg-more" aria-hidden="true"><svg viewBox="0 0 8 12" width="6" height="9"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <div class="rir-drag" id="rir-drag" hidden>
-  <div class="rdg-row" id="rdg-row">
-    <i class="rdg-hi" id="rdg-hi"></i>
-    <button type="button" class="rdg-o" data-rdg="4">4+</button>
-    <button type="button" class="rdg-o" data-rdg="3">3</button>
-    <button type="button" class="rdg-o" data-rdg="2">2</button>
-    <button type="button" class="rdg-o" data-rdg="1.5">1.5</button>
-    <button type="button" class="rdg-o" data-rdg="1">1</button>
-    <button type="button" class="rdg-o" data-rdg="0.5">0.5</button>
-    <button type="button" class="rdg-o" data-rdg="0">0</button>
-    <button type="button" class="rdg-o" data-rdg="F">F</button>
+  <span class="rdg-more off" id="rdg-more" aria-hidden="true"><svg viewBox="0 0 8 12" width="6" height="9"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  <div class="rdg-clip" id="rdg-clip">
+    <div class="rdg-row" id="rdg-row">
+      <i class="rdg-hi" id="rdg-hi"></i>
+      <button type="button" class="rdg-o" data-rdg="4">4+</button>
+      <button type="button" class="rdg-o" data-rdg="3">3</button>
+      <button type="button" class="rdg-o" data-rdg="2">2</button>
+      <button type="button" class="rdg-o" data-rdg="1.5">1.5</button>
+      <button type="button" class="rdg-o" data-rdg="1">1</button>
+      <button type="button" class="rdg-o" data-rdg="0.5">0.5</button>
+      <button type="button" class="rdg-o" data-rdg="0">0</button>
+      <button type="button" class="rdg-o" data-rdg="F">F</button>
+    </div>
   </div>
 </div>
 
@@ -3997,7 +3997,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4619';
+  var APP_VERSION = '3.4620';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9764,7 +9764,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   // A plain tap still opens the sheet.
   var RDG_VALS = ['4', '3', '2', '1.5', '1', '0.5', '0', 'F'];
   var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgNoClick = false, rdgSet = -1;
-  var rdgWin = 0, rdgRowW = 0, rdgPad = 0;
+  var rdgWin = 0, rdgRowW = 0;
   var RDG_DWELL = 220, RDG_FIRST = 450, rdgLeft = false, rdgHold = null;
   function openRirDrag(btn, i) {
     var el = $('rir-drag'), row = $('rdg-row');
@@ -9780,12 +9780,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     var top = Math.max(8, Math.min(r.top + r.height / 2 - el.offsetHeight / 2, window.innerHeight - el.offsetHeight - 8));
     el.style.left = left + 'px';
     el.style.top = top + 'px';
-    var am = $('rdg-more');
-    am.style.left = Math.max(2, left - am.offsetWidth + 2) + 'px';
-    am.style.top = top + 'px';
-    am.style.height = el.offsetHeight + 'px';
-    rdgPad = parseFloat(getComputedStyle(el).paddingLeft);
-    rdgWin = el.clientWidth - 2 * rdgPad;
+    rdgWin = $('rdg-clip').clientWidth;
     rdgRowW = row.offsetWidth;
     row.style.transition = 'none';
     drawRirDrag();
@@ -9821,7 +9816,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   function rirDragMove(x) {
     var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o');
     // the finger travels across the visible window; the thin zone at the far left is a hold, not a pick
-    var t = (x - el.getBoundingClientRect().left - rdgPad) / rdgWin;
+    var t = (x - $('rdg-clip').getBoundingClientRect().left) / rdgWin;
     if (t < 0.12) {
       if (!rdgLeft) {
         rdgLeft = true;
