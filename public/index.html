@@ -3988,7 +3988,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4615';
+  var APP_VERSION = '3.4616';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9756,7 +9756,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var RDG_VALS = ['4', '3', '2', '1.5', '1', '0.5', '0', 'F'];
   var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgNoClick = false, rdgSet = -1;
   var rdgWin = 0, rdgRowW = 0, rdgPad = 0;
-  var RDG_DWELL = 220, rdgLeft = false, rdgHold = null;
+  var RDG_DWELL = 220, RDG_FIRST = 450, rdgLeft = false, rdgHold = null;
   function openRirDrag(btn, i) {
     var el = $('rir-drag'), row = $('rdg-row');
     clearTimeout(rdgHide);
@@ -9801,7 +9801,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgIdx--;
     drawRirDrag();
     if (navigator.vibrate) navigator.vibrate(6);
-    if (rdgIdx > 0) rdgHold = setTimeout(rdgStep, RDG_DWELL);
+    if (rdgIdx > 0) rdgHold = setTimeout(rdgStep, rdgIdx === 1 ? RDG_DWELL : RDG_FIRST);
   }
   function rirDragMove(x) {
     var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o');
@@ -9814,7 +9814,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
         drawRirDrag();
         if (navigator.vibrate) navigator.vibrate(6);
         clearTimeout(rdgHold);
-        rdgHold = setTimeout(rdgStep, RDG_DWELL);
+        rdgHold = setTimeout(rdgStep, RDG_FIRST);
       }
       return;
     }
