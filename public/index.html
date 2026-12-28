@@ -1066,8 +1066,6 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
   border:var(--border);border-radius:calc(var(--radius) - 2px);
 }
 .rir-grid button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-#rir-sheet .sheet-card h3{font-size:1.0625rem;letter-spacing:0.02em;margin-bottom:0.3125rem}
-.rir-hint{padding:0 0 0.75rem;text-align:center;font-size:.92rem;color:var(--fg-3);line-height:1.4}
 /* holding a set's RIR box slides out a picker that grows leftwards from the box */
 [data-rir-open]{touch-action:none}
 #s-session,#s-session *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -3095,7 +3093,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     <div class="dsec">Training</div>
     <ul class="gdl">
       <li><b>Moving around.</b> The strip on top jumps to any exercise (a tick = all sets done); Prev / Next walk through them; the end card is after the last one. Tap the exercise name to open its history and records.</li>
-      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight, reps, RIR. RIR (reps in reserve) is how many reps you had left; F is failure, 4+ means four or more. Hold the RIR box to slide out a picker growing leftwards, drag to the value and let go to set it.</li>
+      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight and reps. RIR (reps in reserve) is how many reps you had left; F is failure, 4+ means four or more. Press the RIR box to slide out a picker growing leftwards, drag to the value and let go to set it; choose the same value again to clear it.</li>
       <li><b>Last time.</b> Grey numbers in the boxes are what you did last time; the small +/&minus; in a box is the change since then. Tap the set number to fill in last time's numbers (or the set above, if the exercise is new). When the set is full, tap it again to tick it done. Rubbing a number out un-ticks it. <b>Hold</b> the number instead and the set takes the weight, reps and RIR of the set above it, so on a one-sided exercise the right side follows the left you just did.</li>
       <li><b>Sets.</b> Add Set under the list. Swipe a set left, then Delete (unilateral: both sides go).</li>
       <li><b>Medals.</b> A ticked set that beats your heaviest weight, estimated 1RM or best set (weight x reps) gets a medal and a short banner. Tap the medal to see the old record. The first time you do an exercise only sets the bar; nothing to beat yet.</li>
@@ -3139,7 +3137,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     <div class="dsec">Feed</div>
     <ul class="gdl">
       <li><b>Feed:</b> your workouts and your friends'; All / Me / Friends appears once friends have trained. A dot after the tab means a friend's session you have not seen yet; it clears when you open the Feed. 30 cards at a time, Load more for the rest. <button class="gdgo" data-tabgo="home" aria-label="Open Feed">Feed &rsaquo;</button></li>
-      <li><b>A workout.</b> Hold one of your cards to get the &#8942; menu below without opening it. Tap a card to open it: totals with the change versus your last run of that routine, muscle split, every set (tap a medal for the old record; a plate icon means plates were used). &#8942;: <b>Edit workout</b> (name, start, duration, notes, weights, reps, RIR, plates, add/remove/reorder sets and exercises; Save or x at the bottom), <b>Save as routine</b>, Delete (Undo offered).</li>
+      <li><b>A workout.</b> Hold one of your cards to get the &#8942; menu below without opening it. Tap a card to open it: totals with the change versus your last run of that routine, muscle split, every set (tap a medal for the old record; a plate icon means plates were used). &#8942;: <b>Edit workout</b> (name, start, duration, notes, weights, reps, plates, add/remove/reorder sets and exercises; Save or x at the bottom), <b>Save as routine</b>, Delete (Undo offered).</li>
       <li><b>Like and comment.</b> Thumb to like (hold it to see who liked). Bubble opens comments: write, Reply, Delete your own. Likes and comments made offline are sent later.</li>
       <li><b>Update.</b> Drag down from the top of Home, Feed, Workout, Profile or Settings to reload the newest version ("Version updated" appears after, with a What's new button that lists every change you have not opened yet; the list is kept until you open it).</li>
     </ul>
@@ -3931,23 +3929,6 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   </div>
 </div>
 
-<div class="sheet" id="rir-sheet" hidden>
-  <div class="sheet-bg" data-sheet-close></div>
-  <div class="sheet-card">
-    <h3>Reps in reserve</h3>
-    <p class="rir-hint" id="rir-hint">Try holding the RIR box in a workout to drag straight to a value</p>
-    <div class="rir-grid" id="rir-grid">
-      <button data-rir="F">F</button>
-      <button data-rir="0">0</button>
-      <button data-rir="0.5">0.5</button>
-      <button data-rir="1">1</button>
-      <button data-rir="1.5">1.5</button>
-      <button data-rir="2">2</button>
-      <button data-rir="3">3</button>
-      <button data-rir="4">4+</button>
-    </div>
-  </div>
-</div>
 <div class="rir-drag" id="rir-drag" hidden>
   <span class="rdg-more off" id="rdg-more" aria-hidden="true"><svg viewBox="0 0 8 12" width="6" height="9"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
   <div class="rdg-clip" id="rdg-clip">
@@ -3998,7 +3979,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4627';
+  var APP_VERSION = '3.4628';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -8893,7 +8874,6 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
      Nothing is saved to history yet — there is no finish step.
      ========================================================= */
   var session = null;
-  var rirTarget = -1, rirWhere = 'session';   // the sheet serves the editor too
 
   function pad2(n) { return n < 10 ? '0' + n : String(n); }
 
@@ -9764,7 +9744,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   // the finger starts on F and drags to pick; letting go stores the value (the same value stays).
   // A plain tap still opens the sheet.
   var RDG_VALS = ['4', '3', '2', '1.5', '1', '0.5', '0', 'F'];
-  var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgNoClick = false, rdgSet = -1;
+  var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgSet = -1, rdgOpenAt = 0;
   var rdgWin = 0, rdgRowW = 0;
   var RDG_DWELL = 220, RDG_FIRST = 300, rdgLeft = false, rdgHold = null;
   function openRirDrag(btn, i) {
@@ -9788,6 +9768,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     void el.offsetWidth;
     row.style.transition = '';
     el.classList.add('on');
+    rdgOpenAt = Date.now();
   }
   function drawRirDrag() {
     var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o'), hi = $('rdg-hi'), o = opts[rdgIdx], row = $('rdg-row');
@@ -9857,7 +9838,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       if (navigator.vibrate) navigator.vibrate(8);
       openRirDrag(rdgBtn, Number(rdgBtn.dataset.rirOpen));
       try { rdgBtn.setPointerCapture(e.pointerId); } catch (err) {}
-    }, 75);
+    }, 50);
   });
   document.addEventListener('pointermove', function (e) {
     if (rdgOn) { rirDragMove(e.clientX); return; }
@@ -9873,12 +9854,12 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgOn = false;
     var v = RDG_VALS[rdgIdx], at = rdgSet;
     closeRirDrag();
-    rdgNoClick = true;
-    setTimeout(function () { rdgNoClick = false; }, 350);
+    // a quick tap opens the strip on F; only a strip that has been up for a moment may pick F
+    if (rdgIdx === RDG_VALS.length - 1 && Date.now() - rdgOpenAt < 100) return;
     if (!session || at < 0) return;
     var ex = session.exercises[session.idx], st = ex && ex.sets[at];
     if (!st) return;
-    st.rir = v;
+    st.rir = st.rir === v ? '' : v;
     if (!setFull(st)) st.done = false;
     drawSession();
   });
@@ -9936,47 +9917,6 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
       }
       return;
     }
-
-    var r = e.target.closest('[data-rir-open]');
-    if (!r) return;
-    if (rdgNoClick) { rdgNoClick = false; return; }
-    rirWhere = 'session';
-    rirTarget = Number(r.dataset.rirOpen);
-    openRir(session.exercises[session.idx].sets[rirTarget].rir);
-  });
-
-  function openRir(cur) {
-    $('rir-hint').hidden = rirWhere !== 'session';
-    document.querySelectorAll('#rir-grid button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.rir === cur));
-    });
-    $('rir-sheet').hidden = false;
-  }
-
-  document.getElementById('rir-grid').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-rir]');
-    if (!b) return;
-    if (rirWhere === 'detail') {
-      $('rir-sheet').hidden = true;
-      var at = String(rirTarget).split('-');
-      reshapeDetail(function () {
-        var st2 = detailW.exercises[Number(at[0])].sets[Number(at[1])];
-        st2.rir = st2.rir === b.dataset.rir ? '' : b.dataset.rir;
-      });
-      return;
-    }
-    if (rirTarget < 0) return;
-    var st = session.exercises[session.idx].sets[rirTarget];
-    st.rir = st.rir === b.dataset.rir ? '' : b.dataset.rir;
-    if (!setFull(st)) st.done = false;
-    $('rir-sheet').hidden = true;
-    rirTarget = -1;
-    drawSession();
-  });
-  document.querySelector('[data-sheet-close]').addEventListener('click', function () {
-    $('rir-sheet').hidden = true;
-    rirTarget = -1;
-    rirWhere = 'session';
   });
 
   $('sess-addset').addEventListener('click', function () {
@@ -9993,17 +9933,11 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     drawSession();
   });
 
-  // with the pad up the arrows move between its fields; the last stop is the RIR sheet
+  // with the pad up the arrows move between its fields
   function padWalk(dir) {
     var f = padTarget.f, i = padTarget.i;
     if (dir < 0 && f === 'weight') { closePad(); return; }
-    if (dir > 0 && f === 'reps') {
-      closePad();
-      rirWhere = 'session';
-      rirTarget = i;
-      openRir(session.exercises[session.idx].sets[i].rir);
-      return;
-    }
+    if (dir > 0 && f === 'reps') { closePad(); return; }
     openPad($('sess-sets').querySelector('[data-f="' + (dir < 0 ? 'weight' : 'reps') + '"][data-i="' + i + '"]'));
   }
   $('sess-prev').addEventListener('click', function () {
@@ -15566,8 +15500,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
                     (plateCount(st) > 1 ? '<b>2</b>' : '') + PLATE_SM + '</button>' +
                 '</span>' + (e.bodyweight ? '</span>' : '') +
                 '<input class="cell" inputmode="numeric" data-f="reps"' + at + ' value="' + esc(st.reps) + '">' +
-                '<button class="cell rircell" data-drir="' + ei + '-' + si + '">' +
-                  (st.rir === '' ? '&ndash;' : esc(rirTxt(st.rir))) + '</button>' +
+                '<span class="cell rircell">' +
+                  (st.rir === '' ? '&ndash;' : esc(rirTxt(st.rir))) + '</span>' +
                 '<button class="kill" data-xset="' + ei + '-' + si + '" aria-label="Remove set">&times;</button>' +
                 '</div>';
             }).join('')
@@ -15880,14 +15814,6 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
           e2.sets.splice(Number(sat[1]), 1);
           relabel(e2);
         });
-        return;
-      }
-      var dr = e.target.closest('[data-drir]');
-      if (dr) {
-        rirWhere = 'detail';
-        rirTarget = dr.dataset.drir;
-        var rat = rirTarget.split('-');
-        openRir(detailW.exercises[Number(rat[0])].sets[Number(rat[1])].rir);
         return;
       }
       var as = e.target.closest('[data-addset]');
