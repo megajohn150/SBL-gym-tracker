@@ -1101,8 +1101,10 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
   transition:transform .12s ease,width .12s ease;
 }
 .rdg-more{
-  position:fixed;z-index:70;display:flex;align-items:center;justify-content:center;
-  color:var(--fg-3);opacity:.45;pointer-events:none;transform:translateY(-50%);
+  position:fixed;z-index:71;display:flex;align-items:center;justify-content:center;
+  width:0.85rem;background:var(--surface);border:var(--border);border-right:0;
+  border-radius:calc(var(--radius) - 2px) 0 0 calc(var(--radius) - 2px);
+  color:var(--fg-3);opacity:.7;pointer-events:none;
   transition:opacity .12s ease;
 }
 .rdg-more.off{opacity:0}
@@ -3995,7 +3997,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4618';
+  var APP_VERSION = '3.4619';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9778,8 +9780,10 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     var top = Math.max(8, Math.min(r.top + r.height / 2 - el.offsetHeight / 2, window.innerHeight - el.offsetHeight - 8));
     el.style.left = left + 'px';
     el.style.top = top + 'px';
-    $('rdg-more').style.left = Math.max(2, left - 10) + 'px';
-    $('rdg-more').style.top = (top + el.offsetHeight / 2) + 'px';
+    var am = $('rdg-more');
+    am.style.left = Math.max(2, left - am.offsetWidth + 2) + 'px';
+    am.style.top = top + 'px';
+    am.style.height = el.offsetHeight + 'px';
     rdgPad = parseFloat(getComputedStyle(el).paddingLeft);
     rdgWin = el.clientWidth - 2 * rdgPad;
     rdgRowW = row.offsetWidth;
