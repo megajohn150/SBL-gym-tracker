@@ -1100,6 +1100,14 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
   border-radius:calc(var(--radius) - 4px);background:var(--accent);
   transition:transform .12s ease,width .12s ease;
 }
+.rdg-more{
+  position:absolute;left:0;top:0;bottom:0;width:1.15rem;z-index:2;
+  display:flex;align-items:center;justify-content:flex-start;padding-left:0.25rem;
+  color:var(--fg-3);pointer-events:none;
+  background:linear-gradient(to right,var(--surface) 45%,transparent);
+  transition:opacity .12s ease;
+}
+.rdg-more.off{opacity:0}
 
 /* --- our own number pad, sliding up from under the page --- */
 .pad{
@@ -3942,6 +3950,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   </div>
 </div>
 <div class="rir-drag" id="rir-drag" hidden>
+  <span class="rdg-more" id="rdg-more" aria-hidden="true"><svg viewBox="0 0 8 12" width="7" height="11"><path d="M6.5 1 1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
   <div class="rdg-row" id="rdg-row">
     <i class="rdg-hi" id="rdg-hi"></i>
     <button type="button" class="rdg-o" data-rdg="4">4+</button>
@@ -3988,7 +3997,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4616';
+  var APP_VERSION = '3.4617';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9787,6 +9796,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     hi.style.transform = 'translateX(' + o.offsetLeft + 'px)';
     var off = Math.max(0, Math.min(o.offsetLeft, rdgRowW - rdgWin));
     row.style.transform = 'translateX(' + (-off) + 'px)';
+    $('rdg-more').classList.toggle('off', off <= 0);
   }
   function closeRirDrag() {
     var el = $('rir-drag');
