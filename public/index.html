@@ -1073,7 +1073,8 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 #s-session,#s-session *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #s-session #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .rir-drag{
-  position:fixed;z-index:70;display:flex;gap:0.1875rem;padding:0.25rem;
+  position:fixed;z-index:70;display:flex;padding:0.25rem;overflow:hidden;
+  width:21.8125rem;
   background:var(--surface);border:var(--border);border-radius:calc(var(--radius) - 2px);
   box-shadow:0 0.5rem 1.5rem rgba(0,0,0,.18);pointer-events:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
@@ -1083,15 +1084,19 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 .rir-drag.on{opacity:1;transform:none}
 .rir-drag[hidden]{display:none}
 .rir-drag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.rdg-row{
+  position:relative;display:flex;gap:0.1875rem;flex:0 0 auto;
+  transition:transform .12s ease;
+}
 .rdg-o{
-  position:relative;z-index:1;width:2.5rem;height:3rem;padding:0;
+  position:relative;z-index:1;width:3.35rem;height:3.5rem;padding:0;flex:0 0 auto;
   display:flex;align-items:center;justify-content:center;text-align:center;
-  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:1.05rem;
+  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:1.15rem;
   transition:color .12s ease,transform .12s ease;
 }
 .rdg-o.sel{color:var(--accent-ink);transform:scale(1.1)}
 .rdg-hi{
-  position:absolute;top:0.25rem;bottom:0.25rem;left:0;width:0;
+  position:absolute;top:0;bottom:0;left:0;width:0;
   border-radius:calc(var(--radius) - 4px);background:var(--accent);
   transition:transform .12s ease,width .12s ease;
 }
@@ -3937,15 +3942,17 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   </div>
 </div>
 <div class="rir-drag" id="rir-drag" hidden>
-  <i class="rdg-hi" id="rdg-hi"></i>
-  <button type="button" class="rdg-o" data-rdg="4">4+</button>
-  <button type="button" class="rdg-o" data-rdg="3">3</button>
-  <button type="button" class="rdg-o" data-rdg="2">2</button>
-  <button type="button" class="rdg-o" data-rdg="1.5">1.5</button>
-  <button type="button" class="rdg-o" data-rdg="1">1</button>
-  <button type="button" class="rdg-o" data-rdg="0.5">0.5</button>
-  <button type="button" class="rdg-o" data-rdg="0">0</button>
-  <button type="button" class="rdg-o" data-rdg="F">F</button>
+  <div class="rdg-row" id="rdg-row">
+    <i class="rdg-hi" id="rdg-hi"></i>
+    <button type="button" class="rdg-o" data-rdg="4">4+</button>
+    <button type="button" class="rdg-o" data-rdg="3">3</button>
+    <button type="button" class="rdg-o" data-rdg="2">2</button>
+    <button type="button" class="rdg-o" data-rdg="1.5">1.5</button>
+    <button type="button" class="rdg-o" data-rdg="1">1</button>
+    <button type="button" class="rdg-o" data-rdg="0.5">0.5</button>
+    <button type="button" class="rdg-o" data-rdg="0">0</button>
+    <button type="button" class="rdg-o" data-rdg="F">F</button>
+  </div>
 </div>
 
 <script>
@@ -3981,7 +3988,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4611';
+  var APP_VERSION = '3.4612';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9747,9 +9754,10 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   // the finger starts on F and drags to pick; letting go stores the value (the same value stays).
   // A plain tap still opens the sheet.
   var RDG_VALS = ['4', '3', '2', '1.5', '1', '0.5', '0', 'F'];
-  var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgCenters = [], rdgNoClick = false, rdgSet = -1;
+  var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgNoClick = false, rdgSet = -1;
+  var rdgWin = 0, rdgRowW = 0, rdgPad = 0;
   function openRirDrag(btn, i) {
-    var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o');
+    var el = $('rir-drag'), row = $('rdg-row');
     clearTimeout(rdgHide);
     rdgSet = i;
     rdgIdx = RDG_VALS.length - 1;
@@ -9759,17 +9767,22 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     var top = Math.max(8, Math.min(r.top + r.height / 2 - el.offsetHeight / 2, window.innerHeight - el.offsetHeight - 8));
     el.style.left = left + 'px';
     el.style.top = top + 'px';
-    rdgCenters = [];
-    for (var k = 0; k < opts.length; k++) rdgCenters.push(left + opts[k].offsetLeft + opts[k].offsetWidth / 2);
+    rdgPad = parseFloat(getComputedStyle(el).paddingLeft);
+    rdgWin = el.clientWidth - 2 * rdgPad;
+    rdgRowW = row.offsetWidth;
+    row.style.transition = 'none';
     drawRirDrag();
     void el.offsetWidth;
+    row.style.transition = '';
     el.classList.add('on');
   }
   function drawRirDrag() {
-    var opts = $('rir-drag').querySelectorAll('.rdg-o'), hi = $('rdg-hi'), o = opts[rdgIdx];
+    var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o'), hi = $('rdg-hi'), o = opts[rdgIdx], row = $('rdg-row');
     for (var k = 0; k < opts.length; k++) opts[k].classList.toggle('sel', k === rdgIdx);
     hi.style.width = o.offsetWidth + 'px';
     hi.style.transform = 'translateX(' + o.offsetLeft + 'px)';
+    var off = Math.max(0, Math.min(o.offsetLeft + o.offsetWidth / 2 - rdgWin / 2, rdgRowW - rdgWin));
+    row.style.transform = 'translateX(' + (-off) + 'px)';
   }
   function closeRirDrag() {
     var el = $('rir-drag');
@@ -9778,9 +9791,12 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgHide = setTimeout(function () { el.hidden = true; }, 180);
   }
   function rirDragMove(x) {
+    var el = $('rir-drag'), opts = el.querySelectorAll('.rdg-o');
+    // the finger travels across the visible window, the strip under it is wider so the edge values scroll in
+    var pos = (x - el.getBoundingClientRect().left - rdgPad) / rdgWin * rdgRowW;
     var i = 0, best = 1e9;
-    for (var k = 0; k < rdgCenters.length; k++) {
-      var d = Math.abs(x - rdgCenters[k]);
+    for (var k = 0; k < opts.length; k++) {
+      var d = Math.abs(pos - (opts[k].offsetLeft + opts[k].offsetWidth / 2));
       if (d < best) { best = d; i = k; }
     }
     if (i === rdgIdx) return;
