@@ -3997,7 +3997,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4622';
+  var APP_VERSION = '3.4623';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9767,7 +9767,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var RDG_SX = 2.5 / 3.05, RDG_SY = 3 / 3.25;
   var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgNoClick = false, rdgSet = -1;
   var rdgWin = 0, rdgRowW = 0;
-  var RDG_DWELL = 220, RDG_FIRST = 450, rdgLeft = false, rdgHold = null;
+  var RDG_DWELL = 220, RDG_FIRST = 300, rdgLeft = false, rdgHold = null;
   function openRirDrag(btn, i) {
     var el = $('rir-drag'), row = $('rdg-row');
     clearTimeout(rdgHide);
@@ -9795,7 +9795,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     for (var k = 0; k < opts.length; k++) {
       opts[k].classList.toggle('sel', k === rdgIdx);
       var d = Math.abs(k - rdgIdx) / (RDG_VALS.length - 1);
-      opts[k].style.transform = 'scale(' + (1 - (1 - RDG_SX) * d).toFixed(3) + ',' + (1 - (1 - RDG_SY) * d).toFixed(3) + ')';
+      var m = Math.pow(1 - d, 8);   // falls off fast so the neighbours read as clearly smaller
+      opts[k].style.transform = 'scale(' + (RDG_SX + (1 - RDG_SX) * m).toFixed(3) + ',' + (RDG_SY + (1 - RDG_SY) * m).toFixed(3) + ')';
     }
     hi.style.width = o.offsetWidth + 'px';
     hi.style.transform = 'translateX(' + o.offsetLeft + 'px)';
