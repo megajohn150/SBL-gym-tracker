@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 The working guide for any model that touches this repository, checked against every line of
-the code at version 3.4409; what changed up to 3.4595 is brought up to date below. Read it whole
+the code at version 3.4409; what changed up to 3.4630 is brought up to date below. Read it whole
 before the first edit. The code beats this file.
 
 ## How to work here, in six lines
@@ -437,6 +437,8 @@ balance (one-sided only) and Do later (`xp-later`: the exercise goes to the end 
 (`menu-end`, the same road as `sess-end`); with no reps logged anywhere `sess-end` asks, and its second button, Save anyway,
 calls `finishSession(seconds, true)`, which keeps the exercises without sets. Swapping an exercise (`swapSessionExercise`) changes only
 the workout, then a toast offers to swap it in the routine too (not for a followed routine).
+
+**The RIR picker.** Pressing the RIR box in a running workout for 50 ms opens the drag strip (`#rir-drag`): a fixed-width bar with an arrow cell on its left that shows while hidden values remain; the chosen value is full size at 135 % font and weight 800, the others `scale(0.87, 0.94)`; pressing the same value again clears the RIR. The strip maps the finger across the visible window onto values `2`..`F` (from whichever value the strip starts at once a hold has revealed more); the leftmost 12 % is a hold zone that sits on the strip's left value at once and steps one hidden value further left per 300 ms hold: `2`, hold to `3`, hold again the same time to `4+`. `F` is not accepted until 200 ms after the strip opens, so an accidental tap does nothing. The `rir-sheet` grid exists only for editing a finished workout (`data-drir`).
 
 **Side balance.** For a one-sided exercise `sideBalance` takes, per session of the last six where both sides were logged, the best
 estimated 1RM of each side, averages the right/left ratio and calls under 2 % even; `openSides` shows it in `side-sheet` from the
