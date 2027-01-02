@@ -4001,7 +4001,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4637';
+  var APP_VERSION = '3.4638';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -7370,7 +7370,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     var recs = '<div class="dsec" style="border-top:none;margin-top:0">Records</div>' +
       '<div class="wstats3" style="margin:0 var(--pad)">' +
       '<div>' + recDate(best.weight, best.wd) + '<b>' + (best.weight ? fmtVolume(best.weight) : '&ndash;') + '</b><i>Heaviest</i></div>' +
-      '<div>' + recDate(best.orm, best.od) + '<b>' + (best.orm ? Math.round(best.orm) + ' kg' : '&ndash;') + '</b><i>Est. 1RM</i></div>' +
+      '<div>' + recDate(best.orm, best.od) + '<b' + (best.orm ? ' class="ptipbtn" data-tip="' + esc(best.os || '') + '"' : '') + '>' + (best.orm ? Math.round(best.orm) + ' kg' : '&ndash;') + '</b><i>Est. 1RM</i></div>' +
       '<div>' + recDate(best.vol, best.vd) + '<b' + (best.vol ? ' class="ptipbtn" data-tip="' + esc(best.vs) + '"' : '') + '>' + (best.vol ? fmtVolume(best.vol) : '&ndash;') + '</b><i>Best set</i></div>' +
       '</div>';
     var lbBtn = sb && me ? '<div style="padding:1.2rem var(--pad) 0"><button class="dashbtn" data-xlb="' +
@@ -10262,7 +10262,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
           // wd/od/vd: the day each record was set; on a tie the earlier day keeps it
           var o = recOrm(st), v = recVol(st);
           if (kg > best.weight || (kg === best.weight && w.date < best.wd)) { best.weight = kg; best.wd = w.date; }
-          if (o > best.orm || (o === best.orm && w.date < best.od)) { best.orm = o; best.od = w.date; }
+          if (o > best.orm || (o === best.orm && w.date < best.od)) { best.orm = o; best.od = w.date; best.os = setOf(st); }
           if (v > best.vol || (v === best.vol && w.date < best.vd)) { best.vol = v; best.vd = w.date; best.vs = setOf(st); }
           if (kg === 0 && bwOf(st) > 0 && reps > best.rep0) best.rep0 = reps;
         });

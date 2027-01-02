@@ -406,7 +406,7 @@ outline `CUP_SM` also uses.
 
 **Which set a Best set was.** A Best set is a number of kilos, so `setOf(st)` / `setTxt` say it in words (`100 kg × 10`, `+20 kg × 8` for the
 load added to a bodyweight body, `· per side`). It is a tap on the number (class `ptipbtn`, the bubble `barTips` opens): the exercise page's
-Best set (`bestsFor` keeps it as `vs`), a bucket of the exercise chart on the Best set metric (`b.vs`), the medal sheet and the record
+Best set (`bestsFor` keeps it as `vs`) and Est. 1RM (`best.os`, the set its Epley estimate came from), a bucket of the exercise chart on the Best set metric (`b.vs`), the medal sheet and the record
 toast (`setRec.s`), the Volume records of the summary, the recap and the month report (`workoutPRs` hides the text on the record map as the
 non-enumerable `vs`, so `Object.keys` still counts records; `prAttr`), and both sides of the Compare bars. A friend's set comes from
 `profiles.stats.records`, whose entries are `[heaviest, est. 1RM, best set, weight, reps, flags]` (`myRecords`; flags: 1 added load, 2 per
