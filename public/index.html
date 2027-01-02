@@ -3094,7 +3094,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     <div class="dsec">Training</div>
     <ul class="gdl">
       <li><b>Moving around.</b> The strip on top jumps to any exercise (a tick = all sets done); Prev / Next walk through them; the end card is after the last one. Tap the exercise name to open its history and records.</li>
-      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight and reps. RIR (reps in reserve) is how many reps you had left; F is failure, 4+ means four or more. Press the RIR box to slide out a picker growing leftwards, drag to the value and let go to set it; choose the same value again to clear it.</li>
+      <li><b>Logging.</b> Tap Weight or Reps and the number pad opens. +/&minus; add the exercise's step; the plate keys add 2.3 kg per plate (1 or 2); holding backspace clears the box. While the pad is open Prev / Next walk weight and reps. RIR (reps in reserve) is how many reps you had left; F is failure, 4+ means four or more. Press the RIR box to slide out a picker growing leftwards, drag to the value and let go to set it; choose the same value again to clear it. With the number pad open, holding the RIR arrow in the footer opens the same picker for that set and closes the pad when you pick.</li>
       <li><b>Last time.</b> Grey numbers in the boxes are what you did last time; the small +/&minus; in a box is the change since then. Tap the set number to fill in last time's numbers (or the set above, if the exercise is new). When the set is full, tap it again to tick it done. Rubbing a number out un-ticks it. <b>Hold</b> the number instead and the set takes the weight, reps and RIR of the set above it, so on a one-sided exercise the right side follows the left you just did.</li>
       <li><b>Sets.</b> Add Set under the list. Swipe a set left, then Delete (unilateral: both sides go).</li>
       <li><b>Medals.</b> A ticked set that beats your heaviest weight, estimated 1RM or best set (weight x reps) gets a medal and a short banner. Tap the medal to see the old record. The first time you do an exercise only sets the bar; nothing to beat yet.</li>
@@ -3996,7 +3996,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4631';
+  var APP_VERSION = '3.4632';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
@@ -9759,10 +9759,10 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
 
   // Holding a set's RIR box slides out a horizontal picker growing leftwards from the box:
   // the finger starts on F and drags to pick; letting go stores the value (the same value stays).
-  // A plain tap still opens the sheet.
+  // While the pad is open on Reps, holding the footer's RIR arrow opens the same strip.
   var RDG_VALS = ['4', '3', '2', '1.5', '1', '0.5', '0', 'F'];
   var rdgT = null, rdgOn = false, rdgAt = null, rdgBtn = null, rdgIdx = 7, rdgHide = null, rdgSet = -1, rdgOpenAt = 0;
-  var rdgWin = 0, rdgRowW = 0;
+  var rdgWin = 0, rdgRowW = 0, rdgPad = false, rdgShown = false, rdgSkipClick = false;
   var RDG_FIRST = 300, rdgLeft = false, rdgHold = null, rdgAnchor = 2;
   function openRirDrag(btn, i) {
     var el = $('rir-drag'), row = $('rdg-row');
@@ -9850,14 +9850,40 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     if (!b) return;
     clearTimeout(rdgT);
     rdgOn = false;
+    rdgPad = false;
+    rdgShown = false;
     rdgBtn = b;
     rdgAt = [e.clientX, e.clientY];
     rdgT = setTimeout(function () {
       if (!session || !rdgBtn) return;
       rdgOn = true;
+      rdgShown = true;
       swipe.row = null;                       // the drag picker owns the gesture, not swipe-to-delete
       if (navigator.vibrate) navigator.vibrate(8);
       openRirDrag(rdgBtn, Number(rdgBtn.dataset.rirOpen));
+      try { rdgBtn.setPointerCapture(e.pointerId); } catch (err) {}
+    }, 50);
+  });
+  // The RIR arrow in the footer while the pad is up: a tap still only puts the pad away,
+  // holding it opens the same strip on the set being edited, and picking a value closes the pad.
+  $('sess-next').addEventListener('pointerdown', function (e) {
+    if (!padTarget || padTarget.f !== 'reps' || !session) return;
+    var cell = $('sess-sets').querySelector('[data-rir-open="' + padTarget.i + '"]');
+    if (!cell) return;
+    var at = padTarget.i;
+    clearTimeout(rdgT);
+    rdgOn = false;
+    rdgPad = true;
+    rdgShown = false;
+    rdgBtn = cell;
+    rdgAt = [e.clientX, e.clientY];
+    rdgT = setTimeout(function () {
+      if (!session || !rdgBtn) return;
+      rdgOn = true;
+      rdgShown = true;
+      swipe.row = null;
+      if (navigator.vibrate) navigator.vibrate(8);
+      openRirDrag(rdgBtn, at);
       try { rdgBtn.setPointerCapture(e.pointerId); } catch (err) {}
     }, 50);
   });
@@ -9871,8 +9897,16 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgHold = null;
     rdgLeft = false;
     rdgAt = null;
-    if (!rdgOn) return;
+    if (!rdgOn) { rdgPad = false; rdgShown = false; return; }
     rdgOn = false;
+    var fromPad = rdgPad, shown = rdgShown;
+    rdgPad = false;
+    rdgShown = false;
+    // the finger stayed on the arrow, so the click that follows must not also step to the next exercise
+    if (fromPad && shown) {
+      rdgSkipClick = true;
+      setTimeout(function () { rdgSkipClick = false; }, 400);
+    }
     var v = RDG_VALS[rdgIdx], at = rdgSet;
     closeRirDrag();
     // a quick tap opens the strip on F; only a strip that has been up for a moment may pick F
@@ -9882,6 +9916,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     if (!st) return;
     st.rir = st.rir === v ? '' : v;
     if (!setFull(st)) st.done = false;
+    if (fromPad) closePad();
     drawSession();
   });
   document.addEventListener('pointercancel', function () {
@@ -9890,6 +9925,8 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     rdgHold = null;
     rdgLeft = false;
     rdgAt = null;
+    rdgPad = false;
+    rdgShown = false;
     if (!rdgOn) return;
     rdgOn = false;
     closeRirDrag();
@@ -9989,6 +10026,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
     stepEx(-1);
   });
   $('sess-next').addEventListener('click', function () {
+    if (rdgSkipClick) { rdgSkipClick = false; return; }
     if (padTarget) { padWalk(1); return; }
     stepEx(1);
   });
