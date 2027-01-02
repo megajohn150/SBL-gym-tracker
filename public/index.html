@@ -1071,38 +1071,41 @@ button.dexhead .nm{text-decoration:underline;text-decoration-color:var(--ul);tex
 [data-rir-open]{touch-action:none}
 #s-session,#s-session *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #s-session #sess-note{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* The strip keeps the size it has in the slightly smaller interface, whatever the interface size
+   setting: every length is measured in --rdgu (14.88px = 16px × UI_SIZES '-1' 0.93), not in rem. */
 .rir-drag{
-  position:fixed;z-index:70;display:flex;padding:0.25rem;overflow:hidden;
-  width:22.5625rem;
-  background:var(--surface);border:var(--border);border-radius:calc(var(--radius) - 2px);
-  box-shadow:0 0.5rem 1.5rem rgba(0,0,0,.18);pointer-events:none;
+  --rdgu:14.88px;
+  position:fixed;z-index:70;display:flex;padding:calc(.25 * var(--rdgu));overflow:hidden;
+  width:calc(22.5625 * var(--rdgu));
+  background:var(--surface);border:var(--border);border-radius:calc(var(--radius) * .93 - 2px);
+  box-shadow:0 calc(.5 * var(--rdgu)) calc(1.5 * var(--rdgu)) rgba(0,0,0,.18);pointer-events:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
-  opacity:0;transform:translateX(0.5rem) scaleX(0.6);transform-origin:100% 50%;
+  opacity:0;transform:translateX(calc(.5 * var(--rdgu))) scaleX(0.6);transform-origin:100% 50%;
   transition:opacity .16s ease,transform .16s ease;
 }
 .rir-drag.on{opacity:1;transform:none}
 .rir-drag[hidden]{display:none}
 .rir-drag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .rdg-row{
-  position:relative;display:flex;gap:0.55rem;width:max-content;flex:0 0 auto;
+  position:relative;display:flex;gap:calc(.55 * var(--rdgu));width:max-content;flex:0 0 auto;
   transition:transform .12s ease;
 }
 .rdg-o{
-  position:relative;z-index:1;width:3.05rem;height:3.25rem;padding:0;flex:0 0 auto;
+  position:relative;z-index:1;width:calc(3.05 * var(--rdgu));height:calc(3.25 * var(--rdgu));padding:0;flex:0 0 auto;
   display:flex;align-items:center;justify-content:center;text-align:center;
-  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:1.1rem;
+  border:0;background:none;color:var(--fg-2);font-weight:700;font-size:calc(1.1 * var(--rdgu));
   transform:scale(0.87,0.94);
   transition:color .12s ease,transform .12s ease;
 }
-.rdg-o.sel{color:var(--accent-ink);font-size:1.485rem;font-weight:800;transform:none}
-.rdg-o.cur{color:var(--fg);background:var(--done);border-radius:calc(var(--radius) - 4px)}
+.rdg-o.sel{color:var(--accent-ink);font-size:calc(1.485 * var(--rdgu));font-weight:800;transform:none}
+.rdg-o.cur{color:var(--fg);background:var(--done);border-radius:calc(var(--radius) * .93 - 4px)}
 .rdg-hi{
   position:absolute;top:0;bottom:0;left:0;width:0;
-  border-radius:calc(var(--radius) - 4px);background:var(--accent);
+  border-radius:calc(var(--radius) * .93 - 4px);background:var(--accent);
   transition:transform .12s ease,width .12s ease;
 }
 .rdg-more{
-  flex:0 0 auto;width:0.75rem;display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:calc(.75 * var(--rdgu));display:flex;align-items:center;justify-content:center;
   color:var(--fg-3);opacity:.7;transition:opacity .12s ease;
 }
 .rdg-more.off{opacity:0}
@@ -3997,7 +4000,7 @@ button.dshc{font:inherit;font-size:.8rem;font-weight:600}
   var NOTE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="3" width="15.6" height="18" rx="2.6"/><path d="M8 8.4h8M8 12h8M8 15.6h5"/></svg>';
 
   // major . minor + patch; the patch bumps itself on every commit
-  var APP_VERSION = '3.4633';
+  var APP_VERSION = '3.4634';
 
   // What a version changed, newest first, in the words the owner reads. A line is written only when
   // the owner asks for one, under the version that commit will become (the hook bumps APP_VERSION by
